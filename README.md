@@ -1,40 +1,110 @@
 # Salon Manager
 
-Booking app for a college hair salon. Angular 22 + Firebase (Auth, Firestore, Hosting). See [SPEC.md](SPEC.md).
+A booking app for a training hair salon, such as the salon at a college where students do the work under a tutor.
 
-Local development runs against a real Firebase **dev** project (no emulators, no Java needed).
+Staff take bookings by phone, keep a list of customers, and book each customer with a student. Students log in to see their own appointments. The app replaces the paper diary at the front desk.
 
-## One-time setup of the dev project
+It is built with Angular and Firebase. There is no server code to run: the app talks to Firebase directly, and Firestore security rules control who can see what.
 
-1. In the Firebase console create a project (e.g. `salon-mgr-dev`):
-   - Authentication → Sign-in method → enable **Email/Password** and **Google**.
-   - Firestore → create database, region `europe-west2` (London), production mode.
-   - Project settings → Your apps → add a **Web app**; copy its config.
-2. Paste the config into `src/environments/environment.development.ts`.
-3. Put the project id in `.firebaserc` (`default` and `dev`).
-4. `npm install`, then `npx firebase login` and `npm run deploy:rules` (security rules + indexes).
-5. Create your admin:
-   - Authentication → Users → Add user, **or** enable the Google provider and sign in once with Google so the user exists.
-   - Project settings → Service accounts → **Generate new private key**. Save it outside the repo.
-   - `GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json npm run set-admin -- you@college.ac.uk`
+## What it does
 
-## Run
+**For staff (tutors and front desk)**
 
-```bash
-npm start             # http://localhost:4200, uses the dev project
-npm test              # unit tests (Vitest)
+- **Book an appointment in under a minute.** Type the caller's phone number to find them, or add them as a new customer. Then choose a date and a class, and tap a free slot on the grid. Each student has a column, and bookings they already have show as shaded blocks.
+- **No double-booking by mistake.** If the time overlaps one of the student's other bookings, the app shows which booking it clashes with. Staff can choose another time or book anyway.
+- **See the day.** View appointments by day, week or month, and filter by class. Mark each one completed, no-show or cancelled, with an undo.
+- **Manage classes.** Set the weekdays each class runs, its start and end dates, and days off such as holidays and half term. When booking, the app lists only the classes that run on the chosen date, and points to the next date with a class if none runs that day.
+- **Manage students and customers.** Add students to a class by email. Keep customer notes such as allergies or hair type, and see each customer's booking history.
+
+**For students**
+
+- Log in to see upcoming and past appointments: the date, time, the customer's first name and the work to be done.
+
+The app works on a desktop at reception, a tablet on the salon floor, and a student's phone.
+
+## How access works
+
+| Role | Can do | How someone gets it |
+|---|---|---|
+| Admin | Read and change everything | A Firebase Auth custom claim `admin: true`, set with `scripts/set-admin.mjs`. The app cannot set this claim. |
+| Student | Read only their own appointments | Staff add the student's email to a class. The student registers with that email and verifies it, or uses Google sign-in. |
+| Anyone else | Nothing | Anyone can create an account, but the rules give an account no access unless its verified email is on a student record. |
+
+The UI checks these roles too, but only the rules in [`firestore.rules`](firestore.rules) enforce them. The rules also validate each document's shape: field types, lengths, UK phone format, and that an appointment's end time matches its duration.
+
+## Tech stack
+
+- Angular 22: standalone components, signals, `resource()`, and Angular Material (M3 theme)
+- Firebase Auth (email and password, Google), Cloud Firestore, and Firebase Hosting
+- The Firebase modular JS SDK, used directly
+- Vitest for unit tests, and the Firestore emulator for rules tests
+
+It runs on the Firebase Spark (free) plan. There are no Cloud Functions.
+
+## Project layout
+
+```
+src/app/
+  admin/        Staff pages: day view, booking (book.ts, slot-grid.ts), customers, classes
+  pages/        Login, student registration, the student's "my appointments" page
+  auth.ts       Sign-in helpers and route guards
+  db.ts         All Firestore reads and writes
+  util.ts       Dates, schedules, phone numbers, overlap checks
+firestore.rules Security rules
+tests/          Rules tests (run against the Firestore emulator)
+scripts/        set-admin.mjs: grant or remove the admin claim
+docs/           Brand guidelines
+SPEC.md         Full specification
+PRODUCT.md      Who uses it and what good looks like
 ```
 
-Students: add them to a class with their email, then they use **Create your account** on the login page and click the verification email.
+## Run it yourself
 
-## Deploy to dev hosting
+You need Node.js and your own Firebase project. The config in `src/environments/environment.development.ts` points at the author's dev project. Replace it with yours, or you will not be able to sign in.
+
+1. In the [Firebase console](https://console.firebase.google.com/), create a project.
+   - Authentication → Sign-in method: enable **Email/Password** and **Google**.
+   - Firestore: create a database in production mode. The original uses region `europe-west2` (London).
+   - Project settings → Your apps: add a **Web app** and copy its config.
+2. Paste the config into `src/environments/environment.development.ts`. Put your project id in `.firebaserc` as both `default` and `dev`.
+3. Install, then deploy the security rules and indexes:
+   ```bash
+   npm install
+   npx firebase login
+   npm run deploy:rules
+   ```
+4. Create your first admin:
+   - Create the user: Authentication → Users → Add user, or sign in to the app once with Google.
+   - Project settings → Service accounts → **Generate new private key**. Save the key **outside the repository** and never commit it.
+   - Run:
+     ```bash
+     GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json npm run set-admin -- you@example.com
+     ```
+   - Sign out of the app and sign in again so the new claim takes effect.
+5. Start the app:
+   ```bash
+   npm start   # http://localhost:4200
+   ```
+
+Then add a class, add students to it, and make a booking. Students register on the login page with the email you added and click the link in the verification email.
+
+### Other commands
 
 ```bash
-npm run deploy:dev
+npm test             # unit tests (Vitest)
+npm run test:rules   # security rules tests; needs the Firestore emulator (Java 21+)
+npm run deploy:dev   # build and deploy hosting and rules to the dev project
 ```
 
-A production project comes later: add its config to `src/environments/environment.ts` and a `prod` alias to `.firebaserc`.
+For production, put a second project's config in `src/environments/environment.ts` and add a `prod` alias to `.firebaserc`.
 
-## Rules tests
+## Notes and limits
 
-`tests/rules.test.ts` runs against the Firestore emulator, which needs Java 21+. It is not run on this machine; run it in CI (`npm run test:rules`).
+- All times are shown in UK time (`Europe/London`). Phone numbers must be UK format.
+- The booking grid covers 08:00 to 18:00.
+- The clash check runs in the browser before saving, not in a transaction. Two people booking the same student at the same moment could both succeed. See SPEC.md §6.
+- The app sends no texts or emails to customers, and it has no online booking, payments or reports. SPEC.md lists these as later work.
+
+## Licence
+
+No licence has been chosen yet. Until one is added, the usual copyright rules apply.
