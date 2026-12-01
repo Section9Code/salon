@@ -8,18 +8,19 @@ import { logout } from '../auth';
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatToolbarModule],
   template: `
+    <button class="skip" type="button" (click)="main.focus()">Skip to content</button>
     <mat-toolbar>
-      <span>Salon Manager</span>
-      <nav>
+      <span class="brand">Salon Manager</span>
+      <nav aria-label="Main">
         <a mat-button routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Day</a>
-        <a mat-button routerLink="/admin/book" routerLinkActive="active">New booking</a>
+        <a mat-button routerLink="/admin/book" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">New booking</a>
         <a mat-button routerLink="/admin/customers" routerLinkActive="active">Customers</a>
         <a mat-button routerLink="/admin/classes" routerLinkActive="active">Classes</a>
       </nav>
       <span class="spacer"></span>
       <button mat-button (click)="logout()">Log out</button>
     </mat-toolbar>
-    <main><router-outlet /></main>
+    <main #main tabindex="-1"><router-outlet /></main>
   `,
 })
 export class Shell {

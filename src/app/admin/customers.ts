@@ -16,25 +16,39 @@ import { searchCustomers } from '../db';
     </div>
     <mat-form-field class="wide">
       <mat-label>Search by phone or name</mat-label>
-      <input matInput type="search" (input)="term.set($any($event.target).value)" autocomplete="off" />
+      <input matInput type="search" name="search" (input)="type($any($event.target).value)" autocomplete="off" spellcheck="false" />
     </mat-form-field>
-    <table>
-      <thead><tr><th>Name</th><th>Phone</th><th>Email</th></tr></thead>
-      <tbody>
-        @for (c of customers.value(); track c.id) {
-          <tr>
-            <td><a [routerLink]="c.id">{{ c.name }}</a></td>
-            <td>{{ c.phone }}</td>
-            <td>{{ c.email }}</td>
-          </tr>
-        } @empty {
-          <tr><td colspan="3">{{ customers.isLoading() ? 'Loading…' : 'No customers found.' }}</td></tr>
-        }
-      </tbody>
-    </table>
+    @if (customers.error()) {
+      <p class="error" role="alert">
+        Couldn't load customers. Check your connection.
+        <button mat-button (click)="customers.reload()">Try again</button>
+      </p>
+    } @else {
+      <table>
+        <thead><tr><th>Name</th><th>Phone</th><th>Email</th></tr></thead>
+        <tbody>
+          @for (c of customers.hasValue() ? customers.value() : []; track c.id) {
+            <tr>
+              <td><a [routerLink]="c.id">{{ c.name }}</a></td>
+              <td>{{ c.phone }}</td>
+              <td>{{ c.email }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3">{{ customers.isLoading() ? 'Loading…' : 'No customers found.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    }
   `,
 })
 export class Customers {
   term = signal('');
   customers = resource({ params: () => this.term(), loader: ({ params }) => searchCustomers(params) });
+  private timer?: ReturnType<typeof setTimeout>;
+
+  /** Search once typing pauses, not on every key. */
+  type(v: string) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.term.set(v), 250);
+  }
 }

@@ -13,13 +13,17 @@ import { auth } from '../firebase';
   imports: [DatePipe, NgTemplateOutlet, MatButtonModule, MatToolbarModule],
   template: `
     <mat-toolbar>
-      <span>Salon Manager</span>
+      <span class="brand">Salon Manager</span>
       <span class="spacer"></span>
       <button mat-button (click)="logout()">Log out</button>
     </mat-toolbar>
     <main>
       @switch (state()) {
-        @case ('loading') { <p>Loading…</p> }
+        @case ('loading') { <p role="status">Loading…</p> }
+        @case ('error') {
+          <p class="error" role="alert">Couldn't load your appointments. Check your connection.</p>
+          <button mat-flat-button (click)="retry()">Try again</button>
+        }
         @case ('verify') {
           <h1>Check your email</h1>
           <p>We sent a link to <strong>{{ email }}</strong>. Click it, then come back here.</p>
@@ -36,12 +40,12 @@ import { auth } from '../firebase';
         @case ('ok') {
           <h1>Hi {{ name() }}</h1>
           <h2>Upcoming</h2>
-          <ng-container *ngTemplateOutlet="list; context: { $implicit: upcoming() }" />
+          <ng-container *ngTemplateOutlet="list; context: { $implicit: upcoming(), empty: 'No upcoming appointments.' }" />
           <h2>Past</h2>
-          <ng-container *ngTemplateOutlet="list; context: { $implicit: past() }" />
+          <ng-container *ngTemplateOutlet="list; context: { $implicit: past(), empty: 'No past appointments.' }" />
         }
       }
-      <ng-template #list let-items>
+      <ng-template #list let-items let-empty="empty">
         <table>
           <thead><tr><th>Date</th><th>Time</th><th>Customer</th><th>Work</th><th>Status</th></tr></thead>
           <tbody>
@@ -51,10 +55,10 @@ import { auth } from '../firebase';
                 <td>{{ a.start.toDate() | date: 'HH:mm' }}–{{ a.end.toDate() | date: 'HH:mm' }}</td>
                 <td>{{ a.customerName.split(' ')[0] }}</td>
                 <td>{{ a.description }}</td>
-                <td>{{ a.status }}</td>
+                <td><span class="status" [attr.data-status]="a.status">{{ a.status }}</span></td>
               </tr>
             } @empty {
-              <tr><td colspan="5">None.</td></tr>
+              <tr><td colspan="5">{{ empty }}</td></tr>
             }
           </tbody>
         </table>
@@ -64,7 +68,7 @@ import { auth } from '../firebase';
 })
 export class Me {
   private router = inject(Router);
-  state = signal<'loading' | 'verify' | 'not-added' | 'ok'>('loading');
+  state = signal<'loading' | 'error' | 'verify' | 'not-added' | 'ok'>('loading');
   name = signal('');
   upcoming = signal<Appointment[]>([]);
   past = signal<Appointment[]>([]);
@@ -75,7 +79,20 @@ export class Me {
     this.load();
   }
 
+  retry() {
+    this.state.set('loading');
+    this.load();
+  }
+
   async load() {
+    try {
+      await this.fetch();
+    } catch {
+      this.state.set('error');
+    }
+  }
+
+  private async fetch() {
     const user = auth.currentUser!;
     if (!user.emailVerified) return this.state.set('verify');
     const student = await myStudentRecord(this.email);
@@ -97,8 +114,12 @@ export class Me {
   }
 
   async resend() {
-    await sendEmailVerification(auth.currentUser!);
-    this.message.set('Email sent.');
+    try {
+      await sendEmailVerification(auth.currentUser!);
+      this.message.set('Email sent. Check your inbox and spam folder.');
+    } catch {
+      this.message.set("Couldn't send the email. Wait a minute, then try again.");
+    }
   }
 
   logout() {

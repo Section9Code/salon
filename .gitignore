@@ -47,3 +47,6 @@ Thumbs.db
 .firebase/
 *-debug.log
 service-account*.json
+
+# Local test logins, never commit
+docs/test-accounts.md

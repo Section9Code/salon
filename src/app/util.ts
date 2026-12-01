@@ -66,3 +66,7 @@ export function dayRange(dateStr: string): [Date, Date] {
   const [y, m, d] = dateStr.split('-').map(Number);
   return [new Date(y, m - 1, d), new Date(y, m - 1, d + 1)];
 }
+
+/** After markAllAsTouched: put the cursor in the first field that still needs fixing. */
+export const focusFirstInvalid = (root: HTMLElement) =>
+  setTimeout(() => root.querySelector<HTMLElement>('input.ng-invalid, select.ng-invalid, textarea.ng-invalid')?.focus());

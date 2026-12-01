@@ -153,11 +153,11 @@ Designed to be done while on the phone. Two steps.
 **Step 2: Slot.**
 1. Customer summary, with **Change** to go back.
 2. Date (Material datepicker) and class. The class list shows only active classes that run on the date (§5.4). Changing the date clears a class that does not run on it.
-3. **Booking grid:** one column per active student in the class, time running down from 08:00 to 18:00 in 15-minute rows. Existing non-cancelled bookings show as grey blocks. Click in a column to book 1 hour from that row, or drag to choose the length. The selection shows as a blue box.
+3. **Booking grid:** one column per active student in the class, time running down from 08:00 to 18:00 in 15-minute rows. Existing non-cancelled bookings show as neutral "taken" blocks with their times and customer. Click (or tap on a touch screen) in a column to book 1 hour from that row, or drag with a mouse to choose the length; on touch screens a swipe scrolls instead. The selection shows as a pink box; if it overlaps a booking it turns amber, says "Clash", and a line under the grid names the booking.
 4. Under the grid, Student / Start time / Duration fields mirror the selection and can be edited by keyboard (accessible alternative to drawing).
 5. Description (required).
 6. **Clash check** on save: query the student's appointments that day (`studentId ==`, `start` in day range), drop `cancelled`, test overlap with `[start, end)`. If any overlap, show them and offer **Book anyway**.
-7. Save → back to the day view on the booked date.
+7. Save → back to the day view on the booked date, with a confirmation ("Booked! Jo with Priya, Tue 2 Dec, 14:30") and the new row highlighted. A clash offers **Choose another time** (main) or **Book anyway**; changing the student, time or duration clears the warning so the new slot is checked again.
 
 Edit opens straight at step 2 with the booking as the selection (its own block hidden). Its existing class and student stay selectable even if now inactive or off-schedule.
 

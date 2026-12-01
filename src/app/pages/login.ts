@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
 import { signInWithGoogle } from '../auth';
+import { focusFirstInvalid } from '../util';
 import { auth } from '../firebase';
 
 @Component({
@@ -13,11 +14,11 @@ import { auth } from '../firebase';
   imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
   template: `
     <main class="narrow">
-      <h1>Salon Manager</h1>
+      <h1 class="brand">Salon Manager</h1>
       <form [formGroup]="form" (ngSubmit)="login()" class="stack">
         <mat-form-field>
           <mat-label>Email</mat-label>
-          <input matInput type="email" formControlName="email" autocomplete="email" required />
+          <input matInput type="email" formControlName="email" autocomplete="email" spellcheck="false" required />
         </mat-form-field>
         <mat-form-field>
           <mat-label>Password</mat-label>
@@ -27,7 +28,7 @@ import { auth } from '../firebase';
         @if (message()) { <p role="status">{{ message() }}</p> }
         <div class="row">
           <button mat-flat-button [disabled]="busy()">Log in</button>
-          <button mat-button type="button" (click)="reset()">Forgot password?</button>
+          <button mat-button type="button" (click)="reset()" [disabled]="busy()">Forgot password?</button>
         </div>
       </form>
       <p class="or">or</p>
@@ -38,6 +39,7 @@ import { auth } from '../firebase';
 })
 export class Login {
   private router = inject(Router);
+  private host: HTMLElement = inject(ElementRef).nativeElement;
   form = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
     password: new FormControl('', { nonNullable: true, validators: Validators.required }),
@@ -47,7 +49,11 @@ export class Login {
   busy = signal(false);
 
   async login() {
-    if (this.form.invalid) return this.form.markAllAsTouched();
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      focusFirstInvalid(this.host);
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     try {
@@ -69,8 +75,14 @@ export class Login {
 
   async reset() {
     const email = this.form.controls.email.value;
-    if (!email) return this.error.set('Enter your email first.');
+    this.message.set('');
+    if (!email) {
+      this.host.querySelector<HTMLElement>('input[type=email]')?.focus();
+      return this.error.set('Enter your email above, then choose Forgot password again.');
+    }
+    this.busy.set(true);
     await sendPasswordResetEmail(auth, email).catch(() => {});
+    this.busy.set(false);
     this.error.set('');
     this.message.set('If that account exists, a reset email has been sent.');
   }

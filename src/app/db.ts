@@ -119,9 +119,9 @@ export async function saveBooking(id: string | null, booking: BookingInput, newC
     batch.set(ref, { ...newCustomer, createdAt: serverTimestamp() });
   }
   const data = { ...booking, customerId };
-  if (id) batch.update(doc(db, 'appointments', id), data);
-  else batch.set(doc(collection(db, 'appointments')), {
-    ...data, status: 'booked', createdBy: auth.currentUser!.uid, createdAt: serverTimestamp(),
-  });
+  const ref = id ? doc(db, 'appointments', id) : doc(collection(db, 'appointments'));
+  if (id) batch.update(ref, data);
+  else batch.set(ref, { ...data, status: 'booked', createdBy: auth.currentUser!.uid, createdAt: serverTimestamp() });
   await batch.commit();
+  return ref.id;
 }

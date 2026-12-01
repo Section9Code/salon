@@ -1,18 +1,139 @@
+/* Brand: docs/brand-guidelines.md ("Fresh Blowout"). */
 html {
-  color-scheme: light;
+  --pink: #d6336c;
+  --pink-dark: #a61e4d;
+  --pink-light: #ffe3ec;
+  --lav: #7048e8;
+  --lav-light: #eee8ff;
+  --mint: #12b886;
+  --mint-dark: #0b7a5a;
+  --mint-light: #e3faf2;
+  --page: #fff8fa;
+  --ink: #2b2233;
+  --muted: #6b6274;
+  --line: #f0e4e8;
+  --ok: #237032;
+  --warn: #a65500;
+  --err: #c92a2a;
+  --shadow: 0 2px 8px rgb(214 51 108 / 0.08);
+  /* Keep focused fields clear of the sticky booking bar. */
+  scroll-padding-bottom: 6rem;
+  -webkit-tap-highlight-color: rgb(214 51 108 / 0.15);
+
+  /* Pin Material's system colours to the exact brand values. */
+  --mat-sys-primary: var(--pink);
+  --mat-sys-on-primary: #fff;
+  --mat-sys-primary-container: var(--pink-light);
+  --mat-sys-on-primary-container: var(--pink-dark);
+  --mat-sys-secondary-container: var(--pink-light);
+  --mat-sys-on-secondary-container: var(--pink-dark);
+  --mat-sys-tertiary: var(--lav);
+  --mat-sys-background: var(--page);
+  --mat-sys-surface: #fff;
+  --mat-sys-on-surface: var(--ink);
+  --mat-sys-on-surface-variant: var(--muted);
+  --mat-sys-outline: #b8aab2;
+  --mat-sys-outline-variant: var(--line);
+  --mat-sys-error: var(--err);
+  --mat-sys-inverse-surface: var(--ink);
+  --mat-sys-inverse-on-surface: #fff;
+  --mat-sys-inverse-primary: var(--pink-light);
+}
+::selection {
+  background: var(--pink-light);
+  color: var(--pink-dark);
+}
+input,
+textarea {
+  caret-color: var(--pink);
+}
+/* No double-tap zoom delay on controls. */
+a,
+button,
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
 }
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font: 400 1rem/1.5 Nunito, system-ui, sans-serif;
+  background: var(--page);
+  color: var(--ink);
 }
+h1,
+h2 {
+  text-wrap: balance;
+}
+h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 1.25rem 0 1rem;
+}
+h1 small {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 2rem 0 0.75rem;
+}
+a {
+  color: var(--pink-dark);
+  font-weight: 600;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+a:not(:hover) {
+  text-decoration-color: rgb(166 30 77 / 0.3);
+}
+a:not(.mat-mdc-button-base):hover {
+  color: var(--ink);
+}
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.skip:focus {
+  top: 0.5rem;
+}
+:focus-visible {
+  outline: 3px solid var(--lav);
+  outline-offset: 2px;
+}
+small,
+.muted {
+  color: var(--muted);
+}
+/* Times line up in columns. */
+td,
+.slot-grid {
+  font-variant-numeric: tabular-nums;
+}
+
 main {
-  padding: 1rem 1.5rem;
+  padding: 1rem 1.5rem 3rem;
   max-width: 72rem;
   margin: 0 auto;
 }
 main.narrow {
   max-width: 26rem;
-  margin-top: 10vh;
+  margin-top: 8vh;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: 2rem;
 }
 .stack {
   display: flex;
@@ -34,31 +155,129 @@ main.narrow {
 }
 .or {
   text-align: center;
-  color: #666;
+  color: var(--muted);
 }
 .spacer {
   flex: 1;
 }
+
+/* Wordmark: the one playful flourish. */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.brand::before {
+  content: '✂';
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--pink);
+  color: #fff;
+  font-size: 1rem;
+  transform: rotate(-20deg);
+}
+h1.brand {
+  font-size: 1.75rem;
+  margin-top: 0;
+}
+h1.brand::before {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.25rem;
+}
+
+mat-toolbar.mat-toolbar {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  gap: 0.25rem;
+}
+mat-toolbar nav {
+  margin-left: 1.5rem;
+  display: flex;
+  gap: 0.25rem;
+}
+mat-toolbar nav a.active {
+  background: var(--pink-light);
+  color: var(--pink-dark);
+}
+@media (max-width: 760px) {
+  mat-toolbar.mat-toolbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 0.5rem;
+  }
+  mat-toolbar nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    overflow-x: auto;
+  }
+  main {
+    padding-inline: 1rem;
+  }
+  main.narrow {
+    margin-inline: 1rem;
+    padding: 1.5rem;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
 fieldset {
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
   margin: 0 0 1rem;
   padding: 0.75rem 1rem 0;
   display: flex;
   flex-direction: column;
 }
+legend {
+  font-weight: 700;
+  padding: 0 0.4rem;
+}
+
+/* Tables sit on a white panel; rounded via overflow clip. */
 table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   margin-bottom: 1.5rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
 }
 th,
 td {
   text-align: left;
-  padding: 0.5rem;
-  border-bottom: 1px solid #e0e0e0;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line);
   vertical-align: top;
   white-space: nowrap;
+  font-size: 0.875rem;
+}
+thead th {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: #fffafc;
+}
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+tbody tr:hover td {
+  background: #fff7fa;
 }
 td.wrap {
   white-space: normal;
@@ -67,28 +286,65 @@ td.actions {
   text-align: right;
 }
 tr.cancelled td {
-  color: #888;
+  color: var(--muted);
   text-decoration: line-through;
 }
-tr.cancelled td.actions {
+tr.cancelled td.actions,
+tr.cancelled td .status {
   text-decoration: none;
 }
-.error {
-  color: #b00020;
+tr.day-head th {
+  background: #fbf6f8;
+  font-size: 0.9rem;
+  color: var(--ink);
 }
+tr.day-head.today th {
+  background: var(--pink-light);
+}
+tr.day-head small {
+  font-weight: normal;
+}
+td.empty {
+  color: var(--muted);
+}
+
+/* Status pills: colour plus the word, never colour alone. */
+.status {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--lav-light);
+  color: var(--lav);
+}
+.status[data-status='completed'] {
+  background: var(--mint-light);
+  color: var(--mint-dark);
+}
+.status[data-status='no-show'] {
+  background: #fff4e5;
+  color: var(--warn);
+}
+.status[data-status='cancelled'] {
+  background: #f4f1f3;
+  color: var(--muted);
+}
+
+.error,
 .danger {
-  color: #b00020;
+  color: var(--err);
 }
 .warning {
   background: #fff4e5;
-  border: 1px solid #f0a020;
-  border-radius: 8px;
+  border: 1px solid #f5c58a;
+  border-radius: 16px;
   padding: 0.5rem 1rem 1rem;
   margin-bottom: 1rem;
 }
 .notes {
   white-space: pre-wrap;
-  color: #555;
+  color: var(--muted);
 }
 .matches {
   list-style: none;
@@ -98,72 +354,186 @@ tr.cancelled td.actions {
   gap: 0.5rem;
 }
 input[type='date'],
-select {
+select:not([matNativeControl]) {
   font: inherit;
-  padding: 0.4rem;
-}
-tr.day-head th {
-  background: #f2f4f7;
-  border-top: 2px solid #ccc;
-}
-tr.day-head.today th {
-  background: #e3eefc;
-}
-tr.day-head small {
-  font-weight: normal;
-  color: #555;
-}
-td.empty {
-  color: #888;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #b8aab2;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
 }
 .hint {
-  color: #555;
-  margin: 0;
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+}
+h1 + .step {
+  margin: -0.75rem 0 1rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.customer-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.customer-card > div {
+  flex: 1;
+}
+.customer-card .notes {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+}
+/* Step 2: the grid, with the appointment details beside it on tablet and desktop. */
+.stack.full {
+  max-width: none;
+}
+.book-layout {
+  display: grid;
+  gap: 0 1.5rem;
+}
+.book-details {
+  display: flex;
+  flex-direction: column;
+}
+.book-details .pair {
+  display: flex;
+  gap: 0.75rem;
+}
+.book-details .pair > * {
+  flex: 1;
+  min-width: 0;
+}
+.book-details .lengths {
+  align-self: flex-start;
+  margin-bottom: 1.25rem;
+}
+@media (min-width: 761px) {
+  .book-layout {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    align-items: start;
+  }
+  .book-layout .slot-grid {
+    max-height: min(70vh, 44rem);
+  }
+  .book-details {
+    position: sticky;
+    top: 1rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 1rem 1rem 0;
+  }
+}
+/* Selection summary and the Book button stay in reach below a long grid. */
+.book-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  background: var(--page);
+  border-top: 1px solid var(--line);
+  padding: 0.75rem 0;
+  margin-top: 0.5rem;
+}
+.book-summary {
+  font-weight: 700;
+  margin-right: 0.5rem;
+}
+.clash-note {
+  color: var(--warn);
+  font-weight: 600;
+  margin: 0 0 0.75rem;
+}
+.warning p {
+  margin-block: 0.75rem 0.25rem;
+}
+button.danger.mat-mdc-outlined-button {
+  color: var(--err);
+  border-color: rgb(201 42 42 / 0.5);
 }
 
-/* Booking grid: one column per student, 72px per hour (ROW_PX 18 x 4 in slot-grid.ts). */
+/* The booking just saved: highlighted, then settles. */
+tr.fresh td {
+  animation: fresh 4s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both;
+}
+@keyframes fresh {
+  from {
+    background: var(--pink-light);
+  }
+  to {
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  tr.fresh td {
+    animation: none;
+    background: var(--pink-light);
+  }
+}
+
+/* Booking grid: one column per student, 4 rows of --row per hour (set by slot-grid.ts). */
 .slot-grid {
   display: flex;
-  overflow-x: auto;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  align-items: flex-start;
+  overflow: auto;
+  max-height: min(60vh, 40rem);
+  overscroll-behavior: contain;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
   margin-bottom: 1rem;
   user-select: none;
 }
 .slot-times {
   position: sticky;
   left: 0;
-  z-index: 2;
+  z-index: 3;
   background: #fff;
   flex: 0 0 3.5rem;
 }
 .slot-col {
   flex: 1 0 9rem;
-  border-left: 1px solid #ddd;
+  border-left: 1px solid var(--line);
 }
 .slot-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   height: 2.5rem;
   line-height: 2.5rem;
   padding: 0 0.5rem;
-  font-weight: 600;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border-bottom: 1px solid #ccc;
+  border-bottom: 1px solid var(--line);
+  background: #fffafc;
 }
 .slot-body {
   position: relative;
 }
 .slot-col .slot-body {
   cursor: crosshair;
-  touch-action: none;
-  background: repeating-linear-gradient(to bottom, #e6e6e6 0 1px, transparent 1px 36px, #f3f3f3 36px 37px, transparent 37px 72px);
+  background: repeating-linear-gradient(
+    to bottom,
+    #f3e8ec 0 1px,
+    transparent 1px calc(var(--row) * 2),
+    #faf4f6 calc(var(--row) * 2) calc(var(--row) * 2 + 1px),
+    transparent calc(var(--row) * 2 + 1px) calc(var(--row) * 4)
+  );
 }
 .slot-hour {
   position: absolute;
   right: 0.4rem;
   font-size: 0.75rem;
-  color: #666;
+  font-weight: 600;
+  color: var(--muted);
   transform: translateY(-50%);
 }
 .slot-hour:first-child {
@@ -174,26 +544,41 @@ td.empty {
   position: absolute;
   left: 3px;
   right: 3px;
-  border-radius: 4px;
-  padding: 1px 4px;
+  border-radius: 8px;
+  padding: 2px 6px;
   font-size: 0.75rem;
   overflow: hidden;
   pointer-events: none;
 }
-.slot-block {
-  background: #d5d5d5;
-  color: #333;
+/* Long names end in an ellipsis rather than being cut mid-letter. */
+.slot-who {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.slot-sel {
-  background: rgb(0 95 184 / 0.25);
-  border: 2px solid #005fb8;
-  color: #003d77;
+.slot-block {
+  background: #f3eef1;
+  border: 1px solid #e4dae0;
+  color: #5e5566;
   font-weight: 600;
 }
-
-mat-toolbar nav {
-  margin-left: 1rem;
+.slot-sel {
+  background: rgb(214 51 108 / 0.2);
+  border: 2px solid var(--pink);
+  color: var(--pink-dark);
+  font-weight: 700;
 }
-mat-toolbar a.active {
-  text-decoration: underline;
+.slot-sel.clash {
+  background: rgb(255 244 229 / 0.92);
+  border: 2px dashed var(--warn);
+  color: var(--warn);
+}
+.slot-clash {
+  display: block;
+  font-size: 0.7rem;
+}
+.slot-empty {
+  padding: 1rem;
+  margin: 0;
 }

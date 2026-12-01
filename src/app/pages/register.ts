@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { auth } from '../firebase';
+import { focusFirstInvalid } from '../util';
 
 @Component({
   selector: 'app-register',
@@ -17,7 +18,7 @@ import { auth } from '../firebase';
       <form [formGroup]="form" (ngSubmit)="register()" class="stack">
         <mat-form-field>
           <mat-label>Email</mat-label>
-          <input matInput type="email" formControlName="email" autocomplete="email" required />
+          <input matInput type="email" formControlName="email" autocomplete="email" spellcheck="false" required />
         </mat-form-field>
         <mat-form-field>
           <mat-label>Password (at least 8 characters)</mat-label>
@@ -32,6 +33,7 @@ import { auth } from '../firebase';
 })
 export class Register {
   private router = inject(Router);
+  private host: HTMLElement = inject(ElementRef).nativeElement;
   form = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(8)] }),
@@ -42,6 +44,7 @@ export class Register {
   async register() {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstInvalid(this.host);
       return this.error.set('Enter a valid email and a password of at least 8 characters.');
     }
     this.busy.set(true);

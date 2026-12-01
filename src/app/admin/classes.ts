@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, resource, signal } from '@angular/core';
+import { Component, ElementRef, inject, resource, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -8,7 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { listClasses, SalonClass, save } from '../db';
-import { dayRange, toDateStr, WEEKDAYS } from '../util';
+import { dayRange, focusFirstInvalid, toDateStr, WEEKDAYS } from '../util';
 
 /** Mon-first order for display. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -16,18 +16,25 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
 @Component({
   selector: 'app-classes',
   imports: [DatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatDatepickerModule, MatFormFieldModule, MatInputModule],
+  host: { '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
   template: `
     <h1>Classes</h1>
+    @if (classes.error()) {
+      <p class="error" role="alert">
+        Couldn't load the classes. Check your connection.
+        <button mat-button type="button" (click)="classes.reload()">Try again</button>
+      </p>
+    } @else {
     <table>
       <thead><tr><th>Name</th><th>Runs</th><th>Active</th><th></th></tr></thead>
       <tbody>
-        @for (c of classes.value(); track c.id) {
+        @for (c of classes.hasValue() ? classes.value() : []; track c.id) {
           <tr [class.cancelled]="!c.active">
             <td><a [routerLink]="c.id">{{ c.name }}</a>@if (c.description) {<br /><small>{{ c.description }}</small>}</td>
             <td class="wrap">
               @if (c.startDate) {
                 {{ dayNames(c.days) }} · {{ date(c.startDate) | date: 'd MMM y' }} – {{ date(c.endDate) | date: 'd MMM y' }}
-                @if (c.excludedDates.length) { <br /><small>{{ c.excludedDates.length }} day(s) off</small> }
+                @if (c.excludedDates.length) { <br /><small>{{ c.excludedDates.length }} {{ c.excludedDates.length === 1 ? 'day' : 'days' }} off</small> }
               } @else {
                 <span class="error">No schedule</span>
               }
@@ -44,11 +51,16 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
         }
       </tbody>
     </table>
+    }
 
     <h2>{{ editing() ? 'Edit class' : 'Add a class' }}</h2>
     <form [formGroup]="form" (ngSubmit)="submit()" class="stack">
-      <mat-form-field><mat-label>Name</mat-label><input matInput formControlName="name" required /></mat-form-field>
-      <mat-form-field><mat-label>Description (optional)</mat-label><input matInput formControlName="description" /></mat-form-field>
+      <mat-form-field>
+        <mat-label>Name</mat-label>
+        <input matInput name="name" formControlName="name" autocomplete="off" required />
+        <mat-error>Enter a name.</mat-error>
+      </mat-form-field>
+      <mat-form-field><mat-label>Description (optional)</mat-label><input matInput name="description" formControlName="description" autocomplete="off" /></mat-form-field>
 
       <fieldset>
         <legend>Runs every</legend>
@@ -87,7 +99,7 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
         @if (excluded().length) {
           <ul class="matches" aria-label="Days off">
             @for (d of excluded(); track d) {
-              <li><button mat-stroked-button type="button" (click)="removeOff(d)" [attr.aria-label]="'Remove ' + d">{{ date(d) | date: 'EEE d MMM y' }} ✕</button></li>
+              <li><button mat-stroked-button type="button" (click)="removeOff(d)" [attr.aria-label]="'Remove ' + d">{{ date(d) | date: 'EEE d MMM y' }} <span aria-hidden="true">✕</span></button></li>
             }
           </ul>
         }
@@ -95,13 +107,14 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       <div class="row">
-        <button mat-flat-button>{{ editing() ? 'Save' : 'Add class' }}</button>
+        <button mat-flat-button [disabled]="busy()">{{ busy() ? 'Saving…' : editing() ? 'Save' : 'Add class' }}</button>
         @if (editing()) { <button mat-button type="button" (click)="cancel()">Cancel</button> }
       </div>
     </form>
   `,
 })
 export class Classes {
+  private host: HTMLElement = inject(ElementRef).nativeElement;
   week = WEEK;
   weekdays = WEEKDAYS;
   classes = resource({ loader: listClasses });
@@ -109,12 +122,17 @@ export class Classes {
   days = signal<number[]>([]);
   excluded = signal<string[]>([]);
   error = signal('');
+  busy = signal(false);
   form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
     description: new FormControl('', { nonNullable: true, validators: Validators.maxLength(1000) }),
     startDate: new FormControl<Date | null>(null, Validators.required),
     endDate: new FormControl<Date | null>(null, Validators.required),
   });
+  /** What the form held when last loaded or cleared; any difference is an unsaved edit. */
+  private snap = () => JSON.stringify([this.form.getRawValue(), this.days(), this.excluded()]);
+  private clean = this.snap();
+  dirty = () => this.snap() !== this.clean;
 
   /** Day-off picker only offers weekdays the class runs. */
   classDay = (d: Date | null) => !!d && this.days().includes(d.getDay());
@@ -146,6 +164,7 @@ export class Classes {
     this.days.set(c.days ?? []);
     this.excluded.set(c.excludedDates ?? []);
     this.error.set('');
+    this.clean = this.snap();
   }
 
   cancel() {
@@ -154,17 +173,19 @@ export class Classes {
     this.days.set([]);
     this.excluded.set([]);
     this.error.set('');
+    this.clean = this.snap();
   }
 
   async submit() {
     const v = this.form.getRawValue();
     if (this.form.invalid || !this.days().length || !v.startDate || !v.endDate) {
       this.form.markAllAsTouched();
+      focusFirstInvalid(this.host);
       return this.error.set('Enter a name, at least one weekday, and valid from/until dates.');
     }
     const startDate = toDateStr(v.startDate);
     const endDate = toDateStr(v.endDate);
-    if (endDate < startDate) return this.error.set('"Until" must be on or after "From".');
+    if (endDate < startDate) return this.error.set('“Until” must be on or after “From”.');
     const data = {
       name: v.name.trim(),
       description: v.description.trim(),
@@ -174,13 +195,25 @@ export class Classes {
       // Days off outside the range are dropped.
       excludedDates: this.excluded().filter((d) => d >= startDate && d <= endDate),
     };
-    await save('classes', this.editing(), this.editing() ? data : { ...data, active: true });
+    this.busy.set(true);
+    try {
+      await save('classes', this.editing(), this.editing() ? data : { ...data, active: true });
+    } catch {
+      return this.error.set("Couldn't save the class. Check your connection and try again.");
+    } finally {
+      this.busy.set(false);
+    }
     this.cancel();
     this.classes.reload();
   }
 
   async toggle(c: SalonClass) {
-    await save('classes', c.id, { active: !c.active });
+    this.error.set('');
+    try {
+      await save('classes', c.id, { active: !c.active });
+    } catch {
+      return this.error.set(`Couldn't update ${c.name}. Check your connection and try again.`);
+    }
     this.classes.reload();
   }
 }

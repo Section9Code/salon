@@ -1,0 +1,25 @@
+// Material theme from docs/brand-guidelines.md. Rose/violet are the nearest
+// generated palettes; the exact brand hexes are pinned in styles.css.
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (primary: mat.$rose-palette, tertiary: mat.$violet-palette),
+    typography: Nunito,
+    density: 0,
+  ));
+  @include mat.form-field-overrides((
+    outlined-container-shape: 12px,
+  ));
+  @media (pointer: coarse) {
+    @include mat.button-overrides((
+      filled-container-height: 44px,
+      outlined-container-height: 44px,
+      text-container-height: 44px,
+    ));
+    @include mat.button-toggle-overrides((
+      height: 44px,
+    ));
+  }
+}

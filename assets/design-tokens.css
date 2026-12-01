@@ -1,0 +1,46 @@
+/* Design Tokens - Auto-generated */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-color-primary-50: #FFE3EC;
+  --primitive-color-primary-100: #FFE3EC;
+  --primitive-color-primary-200: #EFADC4;
+  --primitive-color-primary-300: #E685A7;
+  --primitive-color-primary-400: #DE5C89;
+  --primitive-color-primary-500: #D6336C;
+  --primitive-color-primary-600: #A61E4D;
+  --primitive-color-primary-700: #96244C;
+  --primitive-color-primary-800: #761C3B;
+  --primitive-color-primary-900: #56142B;
+  --primitive-color-secondary-50: #EEE8FF;
+  --primitive-color-secondary-100: #EEE8FF;
+  --primitive-color-secondary-200: #C6B6F6;
+  --primitive-color-secondary-300: #A991F1;
+  --primitive-color-secondary-400: #8D6DED;
+  --primitive-color-secondary-500: #7048E8;
+  --primitive-color-secondary-600: #5F3DC5;
+  --primitive-color-secondary-700: #4E32A2;
+  --primitive-color-secondary-800: #3E2880;
+  --primitive-color-secondary-900: #2D1D5D;
+  --primitive-color-accent-50: #E3FAF2;
+  --primitive-color-accent-100: #E3FAF2;
+  --primitive-color-accent-200: #A0E3CF;
+  --primitive-color-accent-300: #71D4B6;
+  --primitive-color-accent-400: #41C69E;
+  --primitive-color-accent-500: #12B886;
+  --primitive-color-accent-600: #0B7A5A;
+  --primitive-color-accent-700: #0D815E;
+  --primitive-color-accent-800: #0A654A;
+  --primitive-color-accent-900: #074A36;
+}
+
+/* === SEMANTIC === */
+:root {
+
+}
+
+/* === COMPONENTS === */
+:root {
+
+}
