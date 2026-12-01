@@ -70,6 +70,10 @@ All collections are top level. There is no admins collection: the admin role liv
 | `name` | string | e.g. "Level 2 Hairdressing — Tue AM" |
 | `description` | string? | |
 | `active` | bool | inactive classes are hidden from booking |
+| `days` | int[] | weekdays the class runs, 0 = Sunday … 6 = Saturday; at least one |
+| `startDate` | string | first day, `YYYY-MM-DD`, inclusive |
+| `endDate` | string | last day, `YYYY-MM-DD`, inclusive, ≥ `startDate` |
+| `excludedDates` | string[] | `YYYY-MM-DD` days with no class (holidays, half term) |
 | `createdAt` | timestamp | |
 
 ### `students/{id}`
@@ -128,28 +132,39 @@ Day view without a class filter uses only `start` (single-field index, automatic
 - Reset: email field, sends Firebase reset email.
 
 ### 5.2 Day view — `/admin` (admin home)
-- Date picker (default today), prev/next day buttons.
+- **Day / Week / Month** toggle (default Day). Week runs Monday–Sunday.
+- Prev/next buttons move by the selected unit; **Today**; a "Go to date" datepicker.
 - Optional class filter.
+- One query for the whole range (`start` in range, optionally `classId ==`).
+- Appointments grouped by day, each group headed "Monday 7 December · <classes running that day>" (active classes where `runsOn` is true, or "no classes"). Today's heading is highlighted.
+- Day and Week show every day (empty days say "No appointments."); Month shows only days that have appointments.
 - Table sorted by start time: time, duration, customer name + phone, student, class, description, status.
 - Row actions: **Edit**, **Completed**, **No-show**, **Cancel**.
 - Cancelled appointments shown greyed out.
 - Button: **New booking**.
 
 ### 5.3 New booking / take a call — `/admin/book` (main flow)
-Designed to be done while on the phone.
-1. **Customer.** Type phone number. App normalises it and does a prefix search on `customers.phone`.
-   - Match → select it (shows name, email, notes).
-   - No match → inline "New customer" form: name (required), phone (prefilled), email (optional), notes (optional). Saved on submit of the booking.
-2. **Student.** Pick class (active only) → pick student (active, in that class).
-3. **When.** Date, start time (15-minute steps), duration (default 60 min).
-4. **Work.** Description (required, multi-line).
-5. **Clash check.** Before saving, query the student's appointments that day (`studentId ==`, `start` in day range), drop `cancelled`, and test overlap with `[start, end)`. If any overlap, show a warning listing them. Admin can **Book anyway** or go back.
-6. Save → snackbar "Booked" → back to day view on the booked date.
+Designed to be done while on the phone. Two steps.
 
-Edit uses the same form, prefilled.
+**Step 1: Customer.** Type phone number. App normalises it and does a prefix search on `customers.phone`.
+- Match → click it → straight to step 2.
+- No match → name (required), email and notes (optional) → **Next**. Name and a valid UK phone are checked here; the customer is saved in the same batch as the booking.
+
+**Step 2: Slot.**
+1. Customer summary, with **Change** to go back.
+2. Date (Material datepicker) and class. The class list shows only active classes that run on the date (§5.4). Changing the date clears a class that does not run on it.
+3. **Booking grid:** one column per active student in the class, time running down from 08:00 to 18:00 in 15-minute rows. Existing non-cancelled bookings show as grey blocks. Click in a column to book 1 hour from that row, or drag to choose the length. The selection shows as a blue box.
+4. Under the grid, Student / Start time / Duration fields mirror the selection and can be edited by keyboard (accessible alternative to drawing).
+5. Description (required).
+6. **Clash check** on save: query the student's appointments that day (`studentId ==`, `start` in day range), drop `cancelled`, test overlap with `[start, end)`. If any overlap, show them and offer **Book anyway**.
+7. Save → back to the day view on the booked date.
+
+Edit opens straight at step 2 with the booking as the selection (its own block hidden). Its existing class and student stay selectable even if now inactive or off-schedule.
 
 ### 5.4 Classes — `/admin/classes`
-- List of classes (active first). Add / edit / deactivate.
+- List of classes with their schedule ("Mon, Tue, Thu · 1 Sep 2026 – 28 Feb 2027 · 2 day(s) off"). Add / edit / deactivate.
+- Class form: name, description, weekday checkboxes (Mon–Sun, at least one), From and Until dates, and a list of days off (add a date, click to remove).
+- A class runs on a date when: date is within From–Until (inclusive), its weekday is ticked, and it is not a day off. One shared function `runsOn(class, date)` decides this everywhere.
 - Class detail `/admin/classes/:id`: list of students in it. Add / edit / deactivate student (name, email). v1 does not show whether a student has registered.
 
 ### 5.5 Customers — `/admin/customers`
@@ -197,10 +212,17 @@ service cloud.firestore {
       return !(f in d) || (d[f] is string && d[f].size() <= max);
     }
 
+    function isDate(v) {
+      return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
     function validClass(d) {
       return str(d, 'name', 1, 100)
         && optStr(d, 'description', 1000)
-        && d.active is bool;
+        && d.active is bool
+        && d.days is list && d.days.size() >= 1 && d.days.hasOnly([0, 1, 2, 3, 4, 5, 6])
+        && isDate(d.startDate) && isDate(d.endDate) && d.endDate >= d.startDate
+        && d.excludedDates is list && d.excludedDates.size() <= 366;
     }
 
     function validStudent(d) {

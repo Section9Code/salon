@@ -22,6 +22,45 @@ export const toDateStr = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1
 /** Local time as HH:MM, the format of <input type="time">. */
 export const toTimeStr = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
+export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export interface Schedule { days?: number[]; startDate?: string; endDate?: string; excludedDates?: string[] }
+
+/** Does a class with this schedule run on the YYYY-MM-DD date? */
+export function runsOn(s: Schedule, date: string): boolean {
+  if (!s.startDate || !s.endDate || date < s.startDate || date > s.endDate) return false;
+  return !!s.days?.includes(dayRange(date)[0].getDay()) && !s.excludedDates?.includes(date);
+}
+
+export type View = 'day' | 'week' | 'month';
+
+/** [start, end) of the day, Monday-start week, or month containing the YYYY-MM-DD date. */
+export function viewRange(date: string, view: View): [Date, Date] {
+  const [from] = dayRange(date);
+  const y = from.getFullYear(), m = from.getMonth(), d = from.getDate();
+  if (view === 'month') return [new Date(y, m, 1), new Date(y, m + 1, 1)];
+  if (view === 'week') {
+    const monday = d - ((from.getDay() + 6) % 7);
+    return [new Date(y, m, monday), new Date(y, m, monday + 7)];
+  }
+  return [from, new Date(y, m, d + 1)];
+}
+
+/** Moves the date by n days, weeks, or months (months land on the 1st, avoiding 31 Jan + 1 = 3 Mar). */
+export function shiftDate(date: string, view: View, n: number): string {
+  const [from] = dayRange(date);
+  const y = from.getFullYear(), m = from.getMonth(), d = from.getDate();
+  if (view === 'month') return toDateStr(new Date(y, m + n, 1));
+  return toDateStr(new Date(y, m, d + n * (view === 'week' ? 7 : 1)));
+}
+
+/** Each YYYY-MM-DD date in [from, to). */
+export function datesIn(from: Date, to: Date): string[] {
+  const out: string[] = [];
+  for (let d = new Date(from); d < to; d.setDate(d.getDate() + 1)) out.push(toDateStr(d));
+  return out;
+}
+
 /** [start of day, start of next day] in local time. */
 export function dayRange(dateStr: string): [Date, Date] {
   const [y, m, d] = dateStr.split('-').map(Number);

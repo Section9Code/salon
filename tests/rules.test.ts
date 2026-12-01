@@ -14,6 +14,11 @@ const appt = (over: object = {}) => ({
   description: 'Cut and blow dry', status: 'booked', createdBy: 'admin', createdAt: start,
   ...over,
 });
+const cls = (over: object = {}) => ({
+  name: 'Lvl 3 Class 26', description: '', active: true,
+  days: [1, 2, 4], startDate: '2026-09-01', endDate: '2027-02-28', excludedDates: ['2026-10-26'],
+  ...over,
+});
 
 const admin = () => env.authenticatedContext('admin', { admin: true }).firestore();
 const sam = (verified = true) =>
@@ -38,7 +43,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'appointments/a2'), appt({ studentId: 's2', studentEmail: 'other@college.ac.uk' }));
     await setDoc(doc(db, 'customers/c1'), { name: 'Jo Bloggs', nameLower: 'jo bloggs', phone: '07700900123', email: '', notes: '' });
     await setDoc(doc(db, 'students/s1'), { name: 'Sam', email: 'sam@college.ac.uk', classId: 'k1', active: true });
-    await setDoc(doc(db, 'classes/k1'), { name: 'Level 2', description: '', active: true });
+    await setDoc(doc(db, 'classes/k1'), cls());
   });
 });
 
@@ -51,7 +56,7 @@ describe('admin', () => {
     await assertSucceeds(setDoc(doc(db, 'appointments/a3'), appt()));
     await assertSucceeds(updateDoc(doc(db, 'appointments/a1'), { status: 'completed' }));
     await assertSucceeds(setDoc(doc(db, 'customers/c2'), { name: 'Al', nameLower: 'al', phone: '01614960000', email: '', notes: '' }));
-    await assertSucceeds(setDoc(doc(db, 'classes/k2'), { name: 'L3', description: '', active: true }));
+    await assertSucceeds(setDoc(doc(db, 'classes/k2'), cls({ name: 'L3' })));
     await assertSucceeds(setDoc(doc(db, 'students/s3'), { name: 'Kim', email: 'kim@college.ac.uk', classId: 'k1', active: true }));
     await assertSucceeds(deleteDoc(doc(db, 'customers/c1')));
   });
@@ -63,6 +68,14 @@ describe('admin', () => {
     await assertFails(setDoc(doc(db, 'appointments/x'), appt({ durationMins: 5 })));
     await assertFails(setDoc(doc(db, 'appointments/x'), appt({ end: start })));
     await assertFails(setDoc(doc(db, 'appointments/x'), appt({ studentEmail: 'Sam@College.ac.uk' })));
+  });
+
+  it('cannot write invalid class schedules', async () => {
+    const db = admin();
+    await assertFails(setDoc(doc(db, 'classes/x'), cls({ days: [] })));
+    await assertFails(setDoc(doc(db, 'classes/x'), cls({ days: [7] })));
+    await assertFails(setDoc(doc(db, 'classes/x'), cls({ endDate: '2026-08-01' })));
+    await assertFails(setDoc(doc(db, 'classes/x'), cls({ startDate: '1/9/26' })));
   });
 
   it('cannot write invalid customers', async () => {
@@ -87,7 +100,7 @@ describe('student', () => {
     await assertFails(getDoc(doc(db, 'customers/c1')));
     await assertFails(getDoc(doc(db, 'classes/k1')));
     await assertFails(updateDoc(doc(db, 'appointments/a1'), { status: 'completed' }));
-    await assertFails(setDoc(doc(db, 'classes/k9'), { name: 'Mine', description: '', active: true }));
+    await assertFails(setDoc(doc(db, 'classes/k9'), cls()));
   });
 
   it('is denied until the email is verified', async () => {

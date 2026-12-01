@@ -5,7 +5,15 @@ import {
 import { auth, db } from './firebase';
 import { dayRange, normalisePhone } from './util';
 
-export interface SalonClass { id: string; name: string; description: string; active: boolean }
+export interface SalonClass {
+  id: string; name: string; description: string; active: boolean;
+  /** Weekdays the class runs, 0 = Sunday … 6 = Saturday (Date.getDay()). */
+  days: number[];
+  /** Inclusive YYYY-MM-DD range. */
+  startDate: string; endDate: string;
+  /** YYYY-MM-DD dates with no class (holidays, half term). */
+  excludedDates: string[];
+}
 export interface Student { id: string; name: string; email: string; classId: string; active: boolean }
 export interface Customer { id: string; name: string; nameLower: string; phone: string; email: string; notes: string }
 export type Status = 'booked' | 'completed' | 'cancelled' | 'no-show';
@@ -74,6 +82,11 @@ export async function deleteCustomer(id: string) {
 // Appointments
 export function dayAppointments(day: string, classId?: string) {
   const [from, to] = dayRange(day);
+  return rangeAppointments(from, to, classId);
+}
+
+/** Appointments starting in [from, to), optionally for one class, sorted by start. */
+export function rangeAppointments(from: Date, to: Date, classId?: string) {
   return list<Appointment>('appointments',
     ...(classId ? [where('classId', '==', classId)] : []),
     where('start', '>=', from), where('start', '<', to), orderBy('start'));

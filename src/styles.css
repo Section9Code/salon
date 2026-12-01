@@ -102,6 +102,95 @@ select {
   font: inherit;
   padding: 0.4rem;
 }
+tr.day-head th {
+  background: #f2f4f7;
+  border-top: 2px solid #ccc;
+}
+tr.day-head.today th {
+  background: #e3eefc;
+}
+tr.day-head small {
+  font-weight: normal;
+  color: #555;
+}
+td.empty {
+  color: #888;
+}
+.hint {
+  color: #555;
+  margin: 0;
+}
+
+/* Booking grid: one column per student, 72px per hour (ROW_PX 18 x 4 in slot-grid.ts). */
+.slot-grid {
+  display: flex;
+  overflow-x: auto;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  user-select: none;
+}
+.slot-times {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+  flex: 0 0 3.5rem;
+}
+.slot-col {
+  flex: 1 0 9rem;
+  border-left: 1px solid #ddd;
+}
+.slot-head {
+  height: 2.5rem;
+  line-height: 2.5rem;
+  padding: 0 0.5rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-bottom: 1px solid #ccc;
+}
+.slot-body {
+  position: relative;
+}
+.slot-col .slot-body {
+  cursor: crosshair;
+  touch-action: none;
+  background: repeating-linear-gradient(to bottom, #e6e6e6 0 1px, transparent 1px 36px, #f3f3f3 36px 37px, transparent 37px 72px);
+}
+.slot-hour {
+  position: absolute;
+  right: 0.4rem;
+  font-size: 0.75rem;
+  color: #666;
+  transform: translateY(-50%);
+}
+.slot-hour:first-child {
+  transform: none;
+}
+.slot-block,
+.slot-sel {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 0.75rem;
+  overflow: hidden;
+  pointer-events: none;
+}
+.slot-block {
+  background: #d5d5d5;
+  color: #333;
+}
+.slot-sel {
+  background: rgb(0 95 184 / 0.25);
+  border: 2px solid #005fb8;
+  color: #003d77;
+  font-weight: 600;
+}
+
 mat-toolbar nav {
   margin-left: 1rem;
 }

@@ -1,19 +1,35 @@
 import { DatePipe } from '@angular/common';
-import { Component, input, linkedSignal, resource, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, resource, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
-import { dayAppointments, listClasses, setStatus, Status } from '../db';
-import { dayRange, toDateStr } from '../util';
+import { Appointment, listClasses, rangeAppointments, setStatus, Status } from '../db';
+import { datesIn, dayRange, runsOn, shiftDate, toDateStr, View, viewRange } from '../util';
 
 @Component({
   selector: 'app-day',
-  imports: [DatePipe, RouterLink, MatButtonModule],
+  imports: [
+    DatePipe, RouterLink, MatButtonModule, MatButtonToggleModule, MatDatepickerModule, MatFormFieldModule, MatInputModule,
+  ],
   template: `
     <div class="row">
-      <button mat-stroked-button (click)="shift(-1)" aria-label="Previous day">‹</button>
-      <input type="date" [value]="day()" (change)="day.set($any($event.target).value || today())" aria-label="Date" />
-      <button mat-stroked-button (click)="shift(1)" aria-label="Next day">›</button>
+      <mat-button-toggle-group [value]="view()" (change)="view.set($event.value)" aria-label="View">
+        <mat-button-toggle value="day">Day</mat-button-toggle>
+        <mat-button-toggle value="week">Week</mat-button-toggle>
+        <mat-button-toggle value="month">Month</mat-button-toggle>
+      </mat-button-toggle-group>
+      <button mat-stroked-button (click)="shift(-1)" [attr.aria-label]="'Previous ' + view()">‹</button>
+      <button mat-stroked-button (click)="shift(1)" [attr.aria-label]="'Next ' + view()">›</button>
       <button mat-button (click)="day.set(today())">Today</button>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Go to date</mat-label>
+        <input matInput [matDatepicker]="picker" [value]="dayStart()" (dateChange)="$event.value && day.set(toDateStr($event.value))" />
+        <mat-datepicker-toggle matIconSuffix [for]="picker" />
+        <mat-datepicker #picker />
+      </mat-form-field>
       <select (change)="classId.set($any($event.target).value)" aria-label="Class">
         <option value="">All classes</option>
         @for (c of classes.value(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
@@ -22,37 +38,55 @@ import { dayRange, toDateStr } from '../util';
       <a mat-flat-button routerLink="/admin/book" [queryParams]="{ date: day() }">New booking</a>
     </div>
 
-    <h1>{{ dayStart() | date: 'EEEE d MMMM y' }}</h1>
+    <h1>
+      @switch (view()) {
+        @case ('day') { {{ range()[0] | date: 'EEEE d MMMM y' }} }
+        @case ('week') { Week of {{ range()[0] | date: 'd MMM' }} – {{ lastDay() | date: 'd MMM y' }} }
+        @case ('month') { {{ range()[0] | date: 'MMMM y' }} }
+      }
+    </h1>
 
     @if (appts.error()) { <p class="error" role="alert">Could not load appointments.</p> }
     <table>
       <thead>
         <tr><th>Time</th><th>Customer</th><th>Student</th><th>Class</th><th>Work</th><th>Status</th><th></th></tr>
       </thead>
-      <tbody>
-        @for (a of appts.value(); track a.id) {
-          <tr [class.cancelled]="a.status === 'cancelled'">
-            <td>{{ a.start.toDate() | date: 'HH:mm' }}–{{ a.end.toDate() | date: 'HH:mm' }}</td>
-            <td><a [routerLink]="['/admin/customers', a.customerId]">{{ a.customerName }}</a><br /><small>{{ a.customerPhone }}</small></td>
-            <td>{{ a.studentName }}</td>
-            <td>{{ className(a.classId) }}</td>
-            <td class="wrap">{{ a.description }}</td>
-            <td>{{ a.status }}</td>
-            <td class="actions">
-              <a mat-button [routerLink]="['/admin/book', a.id]">Edit</a>
-              @if (a.status === 'booked') {
-                <button mat-button (click)="mark(a.id, 'completed')">Completed</button>
-                <button mat-button (click)="mark(a.id, 'no-show')">No-show</button>
-                <button mat-button (click)="mark(a.id, 'cancelled')">Cancel</button>
-              } @else {
-                <button mat-button (click)="mark(a.id, 'booked')">Re-open</button>
-              }
-            </td>
+      @for (g of groups(); track g.date) {
+        <tbody>
+          <tr class="day-head" [class.today]="g.date === today()">
+            <th colspan="7">
+              {{ g.start | date: 'EEEE d MMMM' }}
+              <small>
+                · @if (g.running.length) { {{ g.running.join(', ') }} } @else { no classes }
+              </small>
+            </th>
           </tr>
-        } @empty {
-          <tr><td colspan="7">{{ appts.isLoading() ? 'Loading…' : 'No appointments.' }}</td></tr>
-        }
-      </tbody>
+          @for (a of g.appts; track a.id) {
+            <tr [class.cancelled]="a.status === 'cancelled'">
+              <td>{{ a.start.toDate() | date: 'HH:mm' }}–{{ a.end.toDate() | date: 'HH:mm' }}</td>
+              <td><a [routerLink]="['/admin/customers', a.customerId]">{{ a.customerName }}</a><br /><small>{{ a.customerPhone }}</small></td>
+              <td>{{ a.studentName }}</td>
+              <td>{{ className(a.classId) }}</td>
+              <td class="wrap">{{ a.description }}</td>
+              <td>{{ a.status }}</td>
+              <td class="actions">
+                <a mat-button [routerLink]="['/admin/book', a.id]">Edit</a>
+                @if (a.status === 'booked') {
+                  <button mat-button (click)="mark(a.id, 'completed')">Completed</button>
+                  <button mat-button (click)="mark(a.id, 'no-show')">No-show</button>
+                  <button mat-button (click)="mark(a.id, 'cancelled')">Cancel</button>
+                } @else {
+                  <button mat-button (click)="mark(a.id, 'booked')">Re-open</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="empty">{{ appts.isLoading() ? 'Loading…' : 'No appointments.' }}</td></tr>
+          }
+        </tbody>
+      } @empty {
+        <tbody><tr><td colspan="7">{{ appts.isLoading() ? 'Loading…' : 'No appointments this month.' }}</td></tr></tbody>
+      }
     </table>
   `,
 })
@@ -60,24 +94,44 @@ export class Day {
   /** Optional ?date=YYYY-MM-DD */
   date = input<string>();
   today = () => toDateStr(new Date());
+  toDateStr = toDateStr;
+  view = signal<View>('day');
   day = linkedSignal(() => this.date() || this.today());
   classId = signal('');
-  dayStart = () => dayRange(this.day())[0];
+  dayStart = computed(() => dayRange(this.day())[0]);
+  range = computed(() => viewRange(this.day(), this.view()));
+  lastDay = computed(() => new Date(this.range()[1].getTime() - 1));
 
   classes = resource({ loader: listClasses });
   appts = resource({
-    params: () => ({ day: this.day(), classId: this.classId() }),
-    loader: ({ params }) => dayAppointments(params.day, params.classId || undefined),
+    params: () => ({ range: this.range(), classId: this.classId() }),
+    loader: ({ params }) => rangeAppointments(params.range[0], params.range[1], params.classId || undefined),
+  });
+
+  /** Day and week show every day; month only days that have appointments. */
+  groups = computed(() => {
+    const byDay = new Map<string, Appointment[]>();
+    for (const a of this.appts.value() ?? []) {
+      const key = toDateStr(a.start.toDate());
+      byDay.set(key, [...(byDay.get(key) ?? []), a]);
+    }
+    const [from, to] = this.range();
+    const dates = this.view() === 'month' ? [...byDay.keys()] : datesIn(from, to);
+    const classes = (this.classes.value() ?? []).filter((c) => c.active);
+    return dates.map((date) => ({
+      date,
+      start: dayRange(date)[0],
+      appts: byDay.get(date) ?? [],
+      running: classes.filter((c) => runsOn(c, date)).map((c) => c.name),
+    }));
   });
 
   className(id: string) {
     return this.classes.value()?.find((c) => c.id === id)?.name ?? '';
   }
 
-  shift(days: number) {
-    const d = this.dayStart();
-    d.setDate(d.getDate() + days);
-    this.day.set(toDateStr(d));
+  shift(n: number) {
+    this.day.set(shiftDate(this.day(), this.view(), n));
   }
 
   async mark(id: string, status: Status) {

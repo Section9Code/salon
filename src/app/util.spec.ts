@@ -1,4 +1,42 @@
-import { dayRange, isValidPhone, normalisePhone, overlaps } from './util';
+import { datesIn, dayRange, isValidPhone, normalisePhone, overlaps, runsOn, shiftDate, toDateStr, viewRange } from './util';
+
+describe('viewRange / shiftDate', () => {
+  const r = (d: string, v: 'day' | 'week' | 'month') => viewRange(d, v).map(toDateStr).join(' to ');
+  it('day, Monday-start week, month', () => {
+    expect(r('2026-12-03', 'day')).toBe('2026-12-03 to 2026-12-04');
+    expect(r('2026-12-03', 'week')).toBe('2026-11-30 to 2026-12-07'); // Thu -> Mon..Sun
+    expect(r('2026-12-06', 'week')).toBe('2026-11-30 to 2026-12-07'); // Sun belongs to the week before
+    expect(r('2026-12-03', 'month')).toBe('2026-12-01 to 2027-01-01');
+  });
+  it('shifts by the view unit', () => {
+    expect(shiftDate('2026-12-31', 'day', 1)).toBe('2027-01-01');
+    expect(shiftDate('2026-12-03', 'week', -1)).toBe('2026-11-26');
+    expect(shiftDate('2027-01-31', 'month', 1)).toBe('2027-02-01');
+  });
+  it('lists dates in a range', () => {
+    const [from, to] = viewRange('2026-12-03', 'week');
+    expect(datesIn(from, to)).toHaveLength(7);
+  });
+});
+
+describe('runsOn', () => {
+  // Mon, Tue, Thu from 1 Sep 2026 to 28 Feb 2027, off on Mon 26 Oct 2026.
+  const s = { days: [1, 2, 4], startDate: '2026-09-01', endDate: '2027-02-28', excludedDates: ['2026-10-26'] };
+  it('runs on scheduled weekdays inside the range', () => {
+    expect(runsOn(s, '2026-09-01')).toBe(true); // Tue, first day
+    expect(runsOn(s, '2026-09-07')).toBe(true); // Mon
+    expect(runsOn(s, '2027-02-25')).toBe(true); // Thu
+  });
+  it('does not run on other weekdays, outside the range, or on excluded dates', () => {
+    expect(runsOn(s, '2026-09-02')).toBe(false); // Wed
+    expect(runsOn(s, '2026-08-31')).toBe(false); // Mon, before start
+    expect(runsOn(s, '2027-03-01')).toBe(false); // Mon, after end
+    expect(runsOn(s, '2026-10-26')).toBe(false); // Mon, excluded
+  });
+  it('treats a class with no schedule as never running', () => {
+    expect(runsOn({}, '2026-09-07')).toBe(false);
+  });
+});
 
 const t = (hhmm: string) => new Date(`2027-01-05T${hhmm}:00`);
 
