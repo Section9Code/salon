@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    // Verified user whose login email equals the given (lowercase) email.
+    function isVerifiedEmail(e) {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == e;
+    }
+
+    function str(d, f, min, max) {
+      return d[f] is string && d[f].size() >= min && d[f].size() <= max;
+    }
+
+    function optStr(d, f, max) {
+      return !(f in d) || (d[f] is string && d[f].size() <= max);
+    }
+
+    function validClass(d) {
+      return str(d, 'name', 1, 100)
+        && optStr(d, 'description', 1000)
+        && d.active is bool;
+    }
+
+    function validStudent(d) {
+      return str(d, 'name', 1, 100)
+        && str(d, 'email', 3, 254)
+        && d.email == d.email.lower()
+        && str(d, 'classId', 1, 100)
+        && d.active is bool;
+    }
+
+    function validCustomer(d) {
+      return str(d, 'name', 1, 100)
+        && d.nameLower == d.name.lower()
+        && d.phone is string && d.phone.matches('^0[0-9]{9,10}$')
+        && optStr(d, 'email', 254)
+        && optStr(d, 'notes', 2000);
+    }
+
+    function validAppointment(d) {
+      return d.keys().hasAll(['customerId', 'customerName', 'customerPhone',
+                              'studentId', 'studentName', 'studentEmail', 'classId',
+                              'start', 'durationMins', 'end', 'description',
+                              'status', 'createdBy', 'createdAt'])
+        && d.start is timestamp
+        && d.durationMins is int
+        && d.durationMins >= 15 && d.durationMins <= 480
+        && d.end == d.start + duration.value(d.durationMins, 'm')
+        && str(d, 'description', 1, 1000)
+        && d.studentEmail == d.studentEmail.lower()
+        && d.status in ['booked', 'completed', 'cancelled', 'no-show'];
+    }
+
+    match /classes/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && validClass(request.resource.data);
+    }
+
+    match /students/{id} {
+      allow read: if isAdmin() || isVerifiedEmail(resource.data.email);
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && validStudent(request.resource.data);
+    }
+
+    match /customers/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && validCustomer(request.resource.data);
+    }
+
+    match /appointments/{id} {
+      allow read: if isAdmin() || isVerifiedEmail(resource.data.studentEmail);
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && validAppointment(request.resource.data);
+    }
+  }
+}
