@@ -17,7 +17,7 @@
       ]
     },
     {
-      "collectionGroup": "appointments",
+      "collectionGroup": "studentAppointments",
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "studentEmail", "order": "ASCENDING" },

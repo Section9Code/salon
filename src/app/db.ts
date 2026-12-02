@@ -23,9 +23,17 @@ export interface Appointment {
   studentId: string; studentName: string; studentEmail: string; classId: string;
   start: Timestamp; durationMins: number; end: Timestamp;
   description: string; status: Status;
-  /** Copy of the customer's notes, so the student (who cannot read customers) sees them. */
+  /** Copy of the customer's notes, passed on to the student's view. */
   customerNotes?: string;
 }
+/** What a student may see of an appointment: no surname, no phone. Same id as the appointment. */
+export interface StudentAppointment {
+  id: string; studentEmail: string; start: Timestamp; end: Timestamp;
+  description: string; status: Status; customerFirstName: string; customerNotes: string;
+}
+const firstName = (name: string) => name.split(' ')[0];
+/** Students cannot read `appointments`; every write there is mirrored to this collection in the same batch. */
+const viewRef = (id: string) => doc(db, 'studentAppointments', id);
 export type NewCustomer = Omit<Customer, 'id'>;
 export type BookingInput = Omit<Appointment, 'id' | 'status'>;
 
@@ -57,9 +65,10 @@ export const listStudents = async (classId: string) =>
 export async function updateStudent(id: string, data: Omit<Student, 'id'>) {
   const batch = writeBatch(db);
   batch.update(doc(db, 'students', id), data);
-  // ponytail: one batch caps at 500 writes; chunk if a student ever has more appointments.
+  // shortcut: one batch caps at 500 writes (250 appointments), chunk if a student ever has more.
   for (const a of await list<Appointment>('appointments', where('studentId', '==', id))) {
     batch.update(doc(db, 'appointments', a.id), { studentName: data.name, studentEmail: data.email });
+    batch.set(viewRef(a.id), { studentEmail: data.email }, { merge: true });
   }
   await batch.commit();
 }
@@ -69,9 +78,10 @@ export async function updateStudent(id: string, data: Omit<Student, 'id'>) {
 export async function updateCustomer(id: string, data: NewCustomer) {
   const batch = writeBatch(db);
   batch.update(doc(db, 'customers', id), data);
-  // shortcut: one batch caps at 500 writes, chunk if a customer ever has more appointments.
+  // shortcut: one batch caps at 500 writes (250 appointments), chunk if a customer ever has more.
   for (const a of await list<Appointment>('appointments', where('customerId', '==', id))) {
     batch.update(doc(db, 'appointments', a.id), { customerName: data.name, customerPhone: data.phone, customerNotes: data.notes });
+    batch.set(viewRef(a.id), { customerFirstName: firstName(data.name), customerNotes: data.notes }, { merge: true });
   }
   await batch.commit();
 }
@@ -87,7 +97,10 @@ export function searchCustomers(term: string) {
 
 export async function deleteCustomer(id: string) {
   const batch = writeBatch(db);
-  for (const a of await customerHistory(id)) batch.delete(doc(db, 'appointments', a.id));
+  for (const a of await customerHistory(id)) {
+    batch.delete(doc(db, 'appointments', a.id));
+    batch.delete(viewRef(a.id));
+  }
   batch.delete(doc(db, 'customers', id));
   await batch.commit();
 }
@@ -118,9 +131,14 @@ export const myStudentRecord = async (email: string) =>
   (await list<Student>('students', where('email', '==', email), limit(1)))[0] ?? null;
 
 export const myAppointments = (email: string) =>
-  list<Appointment>('appointments', where('studentEmail', '==', email), orderBy('start'));
+  list<StudentAppointment>('studentAppointments', where('studentEmail', '==', email), orderBy('start'));
 
-export const setStatus = (id: string, status: Status) => updateDoc(doc(db, 'appointments', id), { status });
+export function setStatus(id: string, status: Status) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'appointments', id), { status });
+  batch.set(viewRef(id), { status }, { merge: true });
+  return batch.commit();
+}
 
 /** Saves a booking, creating the customer in the same batch when `newCustomer` is given. */
 export async function saveBooking(id: string | null, booking: BookingInput, newCustomer?: NewCustomer) {
@@ -135,6 +153,11 @@ export async function saveBooking(id: string | null, booking: BookingInput, newC
   const ref = id ? doc(db, 'appointments', id) : doc(collection(db, 'appointments'));
   if (id) batch.update(ref, data);
   else batch.set(ref, { ...data, status: 'booked', createdBy: auth.currentUser!.uid, createdAt: serverTimestamp() });
+  batch.set(viewRef(ref.id), {
+    studentEmail: data.studentEmail, start: data.start, end: data.end, description: data.description,
+    customerFirstName: firstName(data.customerName), customerNotes: data.customerNotes ?? '',
+    ...(id ? {} : { status: 'booked' }),
+  }, { merge: true });
   await batch.commit();
   return ref.id;
 }

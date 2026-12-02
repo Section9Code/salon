@@ -69,6 +69,19 @@ service cloud.firestore {
         && d.status in ['booked', 'completed', 'cancelled', 'no-show'];
     }
 
+    function validStudentView(d) {
+      return d.keys().hasOnly(['studentEmail', 'start', 'end', 'description', 'status',
+                               'customerFirstName', 'customerNotes'])
+        && optStr(d, 'studentEmail', 254)
+        && (!('studentEmail' in d) || d.studentEmail == d.studentEmail.lower())
+        && (!('start' in d) || d.start is timestamp)
+        && (!('end' in d) || d.end is timestamp)
+        && optStr(d, 'description', 1000)
+        && optStr(d, 'customerFirstName', 100)
+        && optStr(d, 'customerNotes', 2000)
+        && (!('status' in d) || d.status in ['booked', 'completed', 'cancelled', 'no-show']);
+    }
+
     match /classes/{id} {
       allow read, delete: if isAdmin();
       allow create, update: if isAdmin() && validClass(request.resource.data);
@@ -85,10 +98,18 @@ service cloud.firestore {
       allow create, update: if isAdmin() && validCustomer(request.resource.data);
     }
 
+    // Staff only: holds the customer's full name and phone number.
     match /appointments/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && validAppointment(request.resource.data);
+    }
+
+    // The student's view of an appointment (same id): first name, notes, work and times only.
+    // Fields are optional so a status or name change can be merged in before the full copy exists.
+    match /studentAppointments/{id} {
       allow read: if isAdmin() || isVerifiedEmail(resource.data.studentEmail);
       allow delete: if isAdmin();
-      allow create, update: if isAdmin() && validAppointment(request.resource.data);
+      allow create, update: if isAdmin() && validStudentView(request.resource.data);
     }
   }
 }

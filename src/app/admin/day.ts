@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, linkedSignal, resource, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, linkedSignal, resource, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -131,6 +131,7 @@ export class Day {
   toDateStr = toDateStr;
   view = linkedSignal<View>(() => (['week', 'month'].includes(this.viewParam() ?? '') ? (this.viewParam() as View) : 'day'));
   day = linkedSignal(() => this.date() || this.today());
+  private loadedOn = this.today();
   classId = linkedSignal(() => this.classParam() ?? '');
   layoutParam = input<string | undefined>(undefined, { alias: 'layout' });
   layout = linkedSignal<'list' | 'chart'>(() => (this.layoutParam() === 'chart' ? 'chart' : 'list'));
@@ -187,6 +188,14 @@ export class Day {
   }
 
   constructor() {
+    // A tab left open overnight: move on from yesterday, so New booking does not prefill a past date.
+    const timer = setInterval(() => {
+      const today = this.today();
+      if (today === this.loadedOn) return;
+      if (this.day() === this.loadedOn) this.day.set(today);
+      this.loadedOn = today;
+    }, 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
     effect(() => {
       const queryParams = {
         date: this.day() === this.today() ? null : this.day(),

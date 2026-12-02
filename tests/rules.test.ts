@@ -14,6 +14,11 @@ const appt = (over: object = {}) => ({
   description: 'Cut and blow dry', status: 'booked', createdBy: 'admin', createdAt: start,
   ...over,
 });
+const view = (over: object = {}) => ({
+  studentEmail: 'sam@college.ac.uk', start, end: Timestamp.fromMillis(start.toMillis() + 3_600_000),
+  description: 'Cut and blow dry', status: 'booked', customerFirstName: 'Jo', customerNotes: '',
+  ...over,
+});
 const cls = (over: object = {}) => ({
   name: 'Lvl 3 Class 26', description: '', active: true,
   days: [1, 2, 4], startDate: '2026-09-01', endDate: '2027-02-28', excludedDates: ['2026-10-26'],
@@ -41,6 +46,8 @@ beforeEach(async () => {
     const db = ctx.firestore();
     await setDoc(doc(db, 'appointments/a1'), appt());
     await setDoc(doc(db, 'appointments/a2'), appt({ studentId: 's2', studentEmail: 'other@college.ac.uk' }));
+    await setDoc(doc(db, 'studentAppointments/a1'), view());
+    await setDoc(doc(db, 'studentAppointments/a2'), view({ studentEmail: 'other@college.ac.uk' }));
     await setDoc(doc(db, 'customers/c1'), { name: 'Jo Bloggs', nameLower: 'jo bloggs', phone: '07700900123', email: '', notes: '' });
     await setDoc(doc(db, 'students/s1'), { name: 'Sam', email: 'sam@college.ac.uk', classId: 'k1', active: true });
     await setDoc(doc(db, 'classes/k1'), cls());
@@ -55,6 +62,9 @@ describe('admin', () => {
     }
     await assertSucceeds(setDoc(doc(db, 'appointments/a3'), appt()));
     await assertSucceeds(updateDoc(doc(db, 'appointments/a1'), { status: 'completed' }));
+    await assertSucceeds(setDoc(doc(db, 'studentAppointments/a3'), view()));
+    await assertSucceeds(setDoc(doc(db, 'studentAppointments/a4'), { status: 'completed' }, { merge: true }));
+    await assertFails(setDoc(doc(db, 'studentAppointments/a5'), view({ customerPhone: '07700900123' })));
     await assertSucceeds(setDoc(doc(db, 'customers/c2'), { name: 'Al', nameLower: 'al', phone: '01614960000', email: '', notes: '' }));
     await assertSucceeds(setDoc(doc(db, 'classes/k2'), cls({ name: 'L3' })));
     await assertSucceeds(setDoc(doc(db, 'students/s3'), { name: 'Kim', email: 'kim@college.ac.uk', classId: 'k1', active: true }));
@@ -86,17 +96,21 @@ describe('admin', () => {
 });
 
 describe('student', () => {
-  it('reads own appointments and own student record', async () => {
+  it('reads own appointments (student view only) and own student record', async () => {
     const db = sam();
-    await assertSucceeds(getDoc(doc(db, 'appointments/a1')));
-    await assertSucceeds(getDocs(query(collection(db, 'appointments'), where('studentEmail', '==', 'sam@college.ac.uk'))));
+    await assertSucceeds(getDoc(doc(db, 'studentAppointments/a1')));
+    await assertSucceeds(getDocs(query(collection(db, 'studentAppointments'), where('studentEmail', '==', 'sam@college.ac.uk'))));
+    // The full record holds the customer's surname and phone.
+    await assertFails(getDoc(doc(db, 'appointments/a1')));
+    await assertFails(getDocs(query(collection(db, 'appointments'), where('studentEmail', '==', 'sam@college.ac.uk'))));
     await assertSucceeds(getDocs(query(collection(db, 'students'), where('email', '==', 'sam@college.ac.uk'))));
   });
 
   it('cannot read other data or write anything', async () => {
     const db = sam();
-    await assertFails(getDoc(doc(db, 'appointments/a2')));
-    await assertFails(getDocs(collection(db, 'appointments')));
+    await assertFails(getDoc(doc(db, 'studentAppointments/a2')));
+    await assertFails(getDocs(collection(db, 'studentAppointments')));
+    await assertFails(updateDoc(doc(db, 'studentAppointments/a1'), { status: 'completed' }));
     await assertFails(getDoc(doc(db, 'customers/c1')));
     await assertFails(getDoc(doc(db, 'classes/k1')));
     await assertFails(updateDoc(doc(db, 'appointments/a1'), { status: 'completed' }));
@@ -104,7 +118,7 @@ describe('student', () => {
   });
 
   it('is denied until the email is verified', async () => {
-    await assertFails(getDoc(doc(sam(false), 'appointments/a1')));
+    await assertFails(getDoc(doc(sam(false), 'studentAppointments/a1')));
     await assertFails(getDoc(doc(sam(false), 'students/s1')));
   });
 });
@@ -112,7 +126,7 @@ describe('student', () => {
 describe('others', () => {
   it('signed-in user without the claim and not a student sees nothing', async () => {
     const db = stranger();
-    for (const p of ['appointments/a1', 'customers/c1', 'students/s1', 'classes/k1']) {
+    for (const p of ['appointments/a1', 'studentAppointments/a1', 'customers/c1', 'students/s1', 'classes/k1']) {
       await assertFails(getDoc(doc(db, p)));
     }
     await assertFails(setDoc(doc(db, 'appointments/a9'), appt()));
@@ -120,7 +134,7 @@ describe('others', () => {
 
   it('signed-out user is denied everything', async () => {
     const db = anon();
-    for (const p of ['appointments/a1', 'customers/c1', 'students/s1', 'classes/k1']) {
+    for (const p of ['appointments/a1', 'studentAppointments/a1', 'customers/c1', 'students/s1', 'classes/k1']) {
       await assertFails(getDoc(doc(db, p)));
     }
   });

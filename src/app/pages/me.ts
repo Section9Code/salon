@@ -5,7 +5,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router } from '@angular/router';
 import { sendEmailVerification } from 'firebase/auth';
 import { logout } from '../auth';
-import { Appointment, myAppointments, myStudentRecord } from '../db';
+import { myAppointments, myStudentRecord, StudentAppointment } from '../db';
 import { auth } from '../firebase';
 import { UPCOMING, upcomingGroup } from '../util';
 
@@ -62,7 +62,7 @@ import { UPCOMING, upcomingGroup } from '../util';
                 <td>{{ a.start.toDate() | date: 'EEE d MMM' }}</td>
                 <td>{{ a.start.toDate() | date: 'HH:mm' }}–{{ a.end.toDate() | date: 'HH:mm' }}</td>
                 <td>
-                  {{ a.customerName.split(' ')[0] }}
+                  {{ a.customerFirstName }}
                   @if (a.customerNotes) { <br /><small class="notes">{{ a.customerNotes }}</small> }
                 </td>
                 <td>{{ a.description }}</td>
@@ -81,8 +81,8 @@ export class Me {
   private router = inject(Router);
   state = signal<'loading' | 'error' | 'verify' | 'not-added' | 'ok'>('loading');
   name = signal('');
-  upcoming = signal<Appointment[]>([]);
-  past = signal<Appointment[]>([]);
+  upcoming = signal<StudentAppointment[]>([]);
+  past = signal<StudentAppointment[]>([]);
   /** Upcoming, split into Today / This week / Next week / Later; empty groups are left out. */
   groups = computed(() => {
     const now = new Date();
