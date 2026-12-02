@@ -37,7 +37,7 @@ The UI checks these roles too, but only the rules in [`firestore.rules`](firesto
 - Angular 22: standalone components, signals, `resource()`, and Angular Material (M3 theme)
 - Firebase Auth (email and password, Google), Cloud Firestore, and Firebase Hosting
 - The Firebase modular JS SDK, used directly
-- Vitest for unit tests, and the Firestore emulator for rules tests
+- Vitest for unit tests and for the rules tests, which run against the dev project
 
 It runs on the Firebase Spark (free) plan. There are no Cloud Functions.
 
@@ -92,7 +92,8 @@ Then add a class, add students to it, and make a booking. Students register on t
 
 ```bash
 npm test             # unit tests (Vitest)
-npm run test:rules   # security rules tests; needs the Firestore emulator (Java 21+)
+npm run test:rules   # security rules tests, run against the dev project; deploy the rules first.
+                     # Needs GOOGLE_APPLICATION_CREDENTIALS, as for set-admin. See tests/rules.test.ts
 npm run deploy:dev   # build and deploy hosting and rules to the dev project
 ```
 

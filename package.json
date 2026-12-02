@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-salon \"vitest run tests\"",
+    "test:rules": "vitest run tests --testTimeout=30000 --hookTimeout=60000",
+    "prepare": "git config core.hooksPath .githooks || true",
     "set-admin": "node scripts/set-admin.mjs",
     "deploy:rules": "firebase deploy -P dev --only firestore",
     "deploy:dev": "ng build --configuration development --optimization --source-map=false --output-hashing=all && firebase deploy -P dev --only firestore,hosting"
@@ -31,7 +32,6 @@
     "@angular/build": "^22.2.1",
     "@angular/cli": "^22.2.1",
     "@angular/compiler-cli": "^22.2.0",
-    "@firebase/rules-unit-testing": "^6.0.0",
     "firebase-admin": "^14.5.1",
     "firebase-tools": "^15.37.0",
     "jsdom": "^30.0.0",

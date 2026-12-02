@@ -1,0 +1,3 @@
+#!/bin/sh
+# Unit tests must pass before a push. Switched on by `npm install` (the prepare script).
+exec npm test -- --watch=false

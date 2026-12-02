@@ -305,7 +305,7 @@ salon-mgr/
     pages/                   # login, register, me (student)
     admin/                   # shell, day, book, classes, class-detail, customers, customer-detail
   tests/
-    rules.test.ts            # @firebase/rules-unit-testing
+    rules.test.ts            # rules tests, run against the dev project
   scripts/
     set-admin.mjs            # grants/removes the admin claim (Admin SDK, run locally)
 ```
@@ -335,8 +335,8 @@ Development runs against a real Firebase **dev** project; no emulators (they nee
 4. Create the first admin: add a user in the Auth console, then `npm run set-admin -- <email>` (add `remove` to take the claim away), with `GOOGLE_APPLICATION_CREDENTIALS` pointing at a service account key that is never committed.
 
 ### Tests
-- `tests/rules.test.ts` with `@firebase/rules-unit-testing` against the Firestore emulator (needs Java, so it runs in CI, not on dev machines):
-  - user with `{ admin: true }` claim (`authenticatedContext(uid, { admin: true })`) can read/write all collections;
+- `tests/rules.test.ts` runs against the dev project's deployed rules (no emulator), signing in as test logins made with the Admin SDK:
+  - user with `{ admin: true }` claim can read/write all collections;
   - signed-in user without the claim cannot write classes, students, customers or appointments;
   - verified student reads own appointments and own student record;
   - student cannot read another student's appointments, customers, or classes;
