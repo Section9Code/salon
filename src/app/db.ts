@@ -15,7 +15,7 @@ export interface SalonClass {
   excludedDates: string[];
 }
 export interface Student { id: string; name: string; email: string; classId: string; active: boolean }
-export interface Customer { id: string; name: string; nameLower: string; phone: string; email: string; notes: string }
+export interface Customer { id: string; name: string; nameLower: string; searchKeys: string[]; phone: string; email: string; notes: string }
 export type Status = 'booked' | 'completed' | 'cancelled' | 'no-show';
 export interface Appointment {
   id: string;
@@ -90,6 +90,10 @@ export function searchCustomers(term: string) {
   term = term.trim();
   if (!term) return list<Customer>('customers', orderBy('createdAt', 'desc'), limit(20));
   const isPhone = /^[\d\s+()-]+$/.test(term);
+  // One word: the start of any word in the name. Several words: the start of the full name.
+  if (!isPhone && !/\s/.test(term)) {
+    return list<Customer>('customers', where('searchKeys', 'array-contains', term.toLowerCase()), limit(20)).then(byName);
+  }
   const field = isPhone ? 'phone' : 'nameLower';
   const prefix = isPhone ? normalisePhone(term) : term.toLowerCase();
   return list<Customer>('customers', where(field, '>=', prefix), where(field, '<=', prefix + ''), orderBy(field), limit(20));

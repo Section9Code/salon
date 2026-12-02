@@ -1,4 +1,4 @@
-import { clashesWith, datesIn, dayRange, isValidPhone, normalisePhone, overlaps, runsOn, shiftDate, toDateStr, upcomingGroup, viewRange } from './util';
+import { clashesWith, datesIn, dayRange, isValidPhone, nameKeys, normalisePhone, overlaps, runsOn, shiftDate, toDateStr, upcomingGroup, viewRange } from './util';
 
 describe('viewRange / shiftDate', () => {
   const r = (d: string, v: 'day' | 'week' | 'month') => viewRange(d, v).map(toDateStr).join(' to ');
@@ -96,5 +96,13 @@ describe('clashesWith', () => {
     const [start, end] = [new Date(2026, 11, 2, 10), new Date(2026, 11, 2, 11)];
     expect(ids(clashesWith(day, start, end))).toBe('b,e');
     expect(ids(clashesWith(day, start, end, 'b'))).toBe('e');
+  });
+});
+
+describe('nameKeys', () => {
+  it('lists every prefix of every word, lowercase, once', () => {
+    expect(nameKeys('Jo Smith').join()).toBe('j,jo,s,sm,smi,smit,smith');
+    expect(nameKeys(' Ann-Marie  Ant ')).toContain('marie');
+    expect(nameKeys('Al Ali').join()).toBe('a,al,ali');
   });
 });

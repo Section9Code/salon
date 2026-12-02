@@ -6,7 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { Customer, customerHistory, deleteCustomer, get, save, searchCustomers, updateCustomer } from '../db';
-import { focusFirstInvalid, isValidEmail, isValidPhone, normalisePhone } from '../util';
+import { focusFirstInvalid, isValidEmail, isValidPhone, nameKeys, normalisePhone } from '../util';
 
 const ukPhone = (c: AbstractControl) => (!c.value || isValidPhone(normalisePhone(c.value)) ? null : { phone: true });
 const email = (c: AbstractControl) => (!c.value.trim() || isValidEmail(c.value.trim().toLowerCase()) ? null : { email: true });
@@ -145,7 +145,7 @@ export class CustomerDetail {
     let id: string;
     try {
       const data = {
-        name, nameLower: name.toLowerCase(), phone: normalisePhone(v.phone),
+        name, nameLower: name.toLowerCase(), searchKeys: nameKeys(name), phone: normalisePhone(v.phone),
         email: v.email.trim().toLowerCase(), notes: v.notes.trim(),
       };
       // Never a second customer with the same number (the booking page applies the same rule).

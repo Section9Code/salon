@@ -15,7 +15,7 @@ import {
   Appointment, Customer, dayAppointments, get, listClasses, listStudents, NewCustomer, saveBooking,
   searchCustomers, studentDay,
 } from '../db';
-import { dayRange, focusFirstInvalid, isValidEmail, isValidPhone, normalisePhone, clashesWith, runsOn, shiftDate, toDateStr, toTimeStr } from '../util';
+import { dayRange, focusFirstInvalid, isValidEmail, isValidPhone, nameKeys, normalisePhone, clashesWith, runsOn, shiftDate, toDateStr, toTimeStr } from '../util';
 import { Slot, SlotGrid, toHHMM } from './slot-grid';
 
 const SAVE_WAIT_MS = 10_000;
@@ -549,7 +549,7 @@ export class Book {
     if (!customer) {
       const name = v.name.trim();
       newCustomer = {
-        name, nameLower: name.toLowerCase(), phone: normalisePhone(v.phone),
+        name, nameLower: name.toLowerCase(), searchKeys: nameKeys(name), phone: normalisePhone(v.phone),
         email: v.email.trim().toLowerCase(), notes: v.notes.trim(),
       };
     }

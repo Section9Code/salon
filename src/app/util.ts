@@ -6,6 +6,12 @@ export function normalisePhone(input: string): string {
   return rest.startsWith('0') ? rest : '0' + rest;
 }
 
+/** Every prefix of every word in a name, lowercase: "Jo Smith" -> j, jo, s, sm, smi, smit, smith.
+    Stored on the customer so Firestore can match the start of any word, surname included. */
+export const nameKeys = (name: string) => [
+  ...new Set(name.toLowerCase().split(/[\s-]+/).filter(Boolean).flatMap((w) => Array.from(w, (_, i) => w.slice(0, i + 1)))),
+];
+
 export const isValidPhone = (phone: string) => /^0\d{9,10}$/.test(phone);
 
 export const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);

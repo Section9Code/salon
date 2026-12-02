@@ -49,6 +49,7 @@ service cloud.firestore {
     function validCustomer(d) {
       return str(d, 'name', 1, 100)
         && d.nameLower == d.name.lower()
+        && (!('searchKeys' in d) || (d.searchKeys is list && d.searchKeys.size() <= 200))
         && d.phone is string && d.phone.matches('^0[0-9]{9,10}$')
         && optStr(d, 'email', 254)
         && optStr(d, 'notes', 2000);
