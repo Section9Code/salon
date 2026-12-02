@@ -1,4 +1,4 @@
-import { datesIn, dayRange, isValidPhone, normalisePhone, overlaps, runsOn, shiftDate, toDateStr, viewRange } from './util';
+import { datesIn, dayRange, isValidPhone, normalisePhone, overlaps, runsOn, shiftDate, toDateStr, upcomingGroup, viewRange } from './util';
 
 describe('viewRange / shiftDate', () => {
   const r = (d: string, v: 'day' | 'week' | 'month') => viewRange(d, v).map(toDateStr).join(' to ');
@@ -71,5 +71,18 @@ describe('dayRange', () => {
     expect(from.getDate()).toBe(28);
     expect(to.getDate()).toBe(29);
     expect(to.getHours()).toBe(0);
+  });
+});
+
+describe('upcomingGroup', () => {
+  const now = new Date(2026, 11, 2, 9); // Wed 2 Dec 2026
+  const g = (d: number, h = 10) => upcomingGroup(new Date(2026, 11, d, h), now);
+  it('splits today, rest of this week, next week, later', () => {
+    expect(g(2, 23)).toBe('Today');
+    expect(g(3, 0)).toBe('This week');
+    expect(g(6)).toBe('This week'); // Sunday ends the week
+    expect(g(7)).toBe('Next week');
+    expect(g(13)).toBe('Next week');
+    expect(g(14)).toBe('Later');
   });
 });

@@ -32,7 +32,7 @@ const TAP_SLOP = 10; // px a finger may move and still count as a tap
   selector: 'app-slot-grid',
   imports: [RouterLink],
   template: `
-    <div class="slot-grid" [style.--row]="rowPx + 'px'">
+    <div class="slot-grid" [class.readonly]="readonly()" [class.grouped]="classNames()" [style.--row]="rowPx + 'px'">
       <div class="slot-times" aria-hidden="true">
         <div class="slot-head"></div>
         <div class="slot-body" [style.height.px]="height">
@@ -41,18 +41,32 @@ const TAP_SLOP = 10; // px a finger may move and still count as a tap
           }
         </div>
       </div>
-      @for (s of students(); track s.id) {
-        <div class="slot-col" role="group" [attr.aria-label]="s.name">
-          <div class="slot-head">{{ s.name }}</div>
+      @for (s of students(); track s.id; let i = $index) {
+        <div class="slot-col" [class.group-start]="groupStart(i)" role="group" [attr.aria-label]="s.name">
+          <div class="slot-head">
+            @if (classNames(); as names) { <small class="slot-class">{{ groupStart(i) ? names[s.classId] : '' }}</small> }
+            {{ s.name }}
+          </div>
           <div class="slot-body" [style.height.px]="height"
                (pointerdown)="down($event, s.id)" (pointermove)="move($event)"
                (pointerup)="up($event)" (pointercancel)="cancel()">
             @for (b of bookingsFor(s.id); track b.id) {
+              @if (readonly()) {
+                <a class="slot-block" [routerLink]="['/admin/book', b.id]" [attr.data-status]="b.status"
+                   [title]="b.customerName + ': ' + b.description + ' (' + b.status + ')'"
+                   [style.top.px]="y(minsOf(b.start.toDate()))"
+                   [style.height.px]="h(minsOf(b.start.toDate()), minsOf(b.end.toDate()))">
+                  {{ hhmm(minsOf(b.start.toDate())) }}–{{ hhmm(minsOf(b.end.toDate())) }}
+                  <span class="slot-who">{{ b.customerName }}</span>
+                  <span class="slot-who slot-work">{{ b.description }}</span>
+                </a>
+              } @else {
               <div class="slot-block" [style.top.px]="y(minsOf(b.start.toDate()))"
                    [style.height.px]="h(minsOf(b.start.toDate()), minsOf(b.end.toDate()))">
                 {{ hhmm(minsOf(b.start.toDate())) }}–{{ hhmm(minsOf(b.end.toDate())) }}
                 <span class="slot-who">{{ b.customerName }}</span>
               </div>
+              }
             }
             @if (shown(s.id); as sel) {
               <div class="slot-sel" [class.clash]="clash() && !draft()" [style.top.px]="y(sel.startMin)" [style.height.px]="h(sel.startMin, sel.endMin)">
@@ -75,6 +89,10 @@ export class SlotGrid {
   /** The selection overlaps an existing booking. */
   clash = input(false);
   selected = output<Slot>();
+  /** Day view: nothing to select; each booking links to its edit page. */
+  readonly = input(false);
+  /** Class id -> name. When set, each class's first column is labelled with it. */
+  classNames = input<Record<string, string>>();
 
   private host: HTMLElement = inject(ElementRef).nativeElement;
   readonly rowPx = rowPx();
@@ -108,6 +126,10 @@ export class SlotGrid {
   y = (min: number) => ((clamp(min, DAY_START, DAY_END) - DAY_START) / STEP) * this.rowPx;
   h = (start: number, end: number) => Math.max(this.y(end) - this.y(start), 2);
 
+  groupStart(i: number) {
+    return !!this.classNames() && this.students()[i - 1]?.classId !== this.students()[i].classId;
+  }
+
   bookingsFor(studentId: string) {
     return this.bookings().filter((b) => b.studentId === studentId);
   }
@@ -121,7 +143,7 @@ export class SlotGrid {
   }
 
   down(e: PointerEvent, studentId: string) {
-    if (e.button !== 0) return;
+    if (this.readonly() || e.button !== 0) return;
     const row = this.rowAt(e);
     if (e.pointerType !== 'mouse') {
       this.tap = { studentId, row, x: e.clientX, y: e.clientY };

@@ -64,6 +64,7 @@ service cloud.firestore {
         && d.durationMins >= 15 && d.durationMins <= 480
         && d.end == d.start + duration.value(d.durationMins, 'm')
         && str(d, 'description', 1, 1000)
+        && optStr(d, 'customerNotes', 2000)
         && d.studentEmail == d.studentEmail.lower()
         && d.status in ['booked', 'completed', 'cancelled', 'no-show'];
     }

@@ -7,13 +7,14 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
-import { Appointment, listClasses, rangeAppointments, setStatus, Status } from '../db';
+import { Appointment, listClasses, listStudents, rangeAppointments, setStatus, Status } from '../db';
+import { SlotGrid } from './slot-grid';
 import { datesIn, dayRange, runsOn, shiftDate, toDateStr, View, viewRange } from '../util';
 
 @Component({
   selector: 'app-day',
   imports: [
-    DatePipe, RouterLink, MatButtonModule, MatButtonToggleModule, MatDatepickerModule, MatFormFieldModule, MatInputModule,
+    DatePipe, RouterLink, MatButtonModule, MatButtonToggleModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, SlotGrid,
   ],
   template: `
     <div class="row">
@@ -22,6 +23,12 @@ import { datesIn, dayRange, runsOn, shiftDate, toDateStr, View, viewRange } from
         <mat-button-toggle value="week">Week</mat-button-toggle>
         <mat-button-toggle value="month">Month</mat-button-toggle>
       </mat-button-toggle-group>
+      @if (view() === 'day') {
+        <mat-button-toggle-group [value]="layout()" (change)="layout.set($event.value)" aria-label="Show as">
+          <mat-button-toggle value="list">List</mat-button-toggle>
+          <mat-button-toggle value="chart">Chart</mat-button-toggle>
+        </mat-button-toggle-group>
+      }
       <button mat-stroked-button (click)="shift(-1)" [attr.aria-label]="'Previous ' + view()"><span aria-hidden="true">‹</span></button>
       <button mat-stroked-button (click)="shift(1)" [attr.aria-label]="'Next ' + view()"><span aria-hidden="true">›</span></button>
       <button mat-button (click)="day.set(today())">Today</button>
@@ -52,6 +59,20 @@ import { datesIn, dayRange, runsOn, shiftDate, toDateStr, View, viewRange } from
         Couldn't load the appointments. Check your connection.
         <button mat-button (click)="appts.reload()">Try again</button>
       </p>
+    } @else if (chart()) {
+      @if (students.error()) {
+        <p class="error" role="alert">
+          Couldn't load the students. Check your connection.
+          <button mat-button (click)="students.reload()">Try again</button>
+        </p>
+      } @else if (!students.hasValue() || !appts.hasValue()) {
+        <p class="hint" role="status">Loading…</p>
+      } @else if (!chartStudents().length) {
+        <p class="hint">No classes run on this day.</p>
+      } @else {
+        <p class="hint">Students across the top, grouped by class. Select a booking to open it.</p>
+        <app-slot-grid [readonly]="true" [students]="chartStudents()" [bookings]="chartBookings()" [classNames]="classNames()" />
+      }
     } @else {
     <table>
       <thead>
@@ -111,6 +132,9 @@ export class Day {
   view = linkedSignal<View>(() => (['week', 'month'].includes(this.viewParam() ?? '') ? (this.viewParam() as View) : 'day'));
   day = linkedSignal(() => this.date() || this.today());
   classId = linkedSignal(() => this.classParam() ?? '');
+  layoutParam = input<string | undefined>(undefined, { alias: 'layout' });
+  layout = linkedSignal<'list' | 'chart'>(() => (this.layoutParam() === 'chart' ? 'chart' : 'list'));
+  chart = computed(() => this.view() === 'day' && this.layout() === 'chart');
   dayStart = computed(() => dayRange(this.day())[0]);
   range = computed(() => viewRange(this.day(), this.view()));
   lastDay = computed(() => new Date(this.range()[1].getTime() - 1));
@@ -140,6 +164,24 @@ export class Day {
     }));
   });
 
+  /** Chart: the chosen class, else every class running that day or with a booking on it. */
+  private chartClassIds = computed(() => {
+    if (!this.chart()) return undefined;
+    if (this.classId()) return [this.classId()];
+    const booked = new Set((this.appts.hasValue() ? this.appts.value() : []).map((a) => a.classId));
+    return this.classList().filter((c) => (c.active && runsOn(c, this.day())) || booked.has(c.id)).map((c) => c.id);
+  }, { equal: (a, b) => a?.join() === b?.join() });
+  students = resource({
+    params: () => this.chartClassIds(),
+    loader: async ({ params }) => (await Promise.all(params.map(listStudents))).flat(),
+  });
+  chartBookings = computed(() => (this.appts.hasValue() ? this.appts.value() : []).filter((a) => a.status !== 'cancelled'));
+  chartStudents = computed(() => {
+    const booked = new Set(this.chartBookings().map((a) => a.studentId));
+    return (this.students.hasValue() ? this.students.value() : []).filter((s) => s.active || booked.has(s.id));
+  });
+  classNames = computed(() => Object.fromEntries(this.classList().map((c) => [c.id, c.name])));
+
   className(id: string) {
     return this.classList().find((c) => c.id === id)?.name ?? '';
   }
@@ -149,6 +191,7 @@ export class Day {
       const queryParams = {
         date: this.day() === this.today() ? null : this.day(),
         view: this.view() === 'day' ? null : this.view(),
+        layout: this.layout() === 'chart' ? 'chart' : null,
         class: this.classId() || null,
       };
       untracked(() => this.router.navigate([], { queryParams, queryParamsHandling: 'merge', replaceUrl: true }));

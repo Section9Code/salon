@@ -34,6 +34,16 @@ export function runsOn(s: Schedule, date: string): boolean {
 
 export type View = 'day' | 'week' | 'month';
 
+export const UPCOMING = ['Today', 'This week', 'Next week', 'Later'] as const;
+/** Which upcoming group a start time falls in, relative to now. Weeks start on Monday. */
+export function upcomingGroup(start: Date, now: Date): (typeof UPCOMING)[number] {
+  const today = toDateStr(now);
+  const thisWeekEnd = viewRange(today, 'week')[1];
+  const nextWeekEnd = new Date(thisWeekEnd.getFullYear(), thisWeekEnd.getMonth(), thisWeekEnd.getDate() + 7);
+  if (start < dayRange(today)[1]) return 'Today';
+  return start < thisWeekEnd ? 'This week' : start < nextWeekEnd ? 'Next week' : 'Later';
+}
+
 /** [start, end) of the day, Monday-start week, or month containing the YYYY-MM-DD date. */
 export function viewRange(date: string, view: View): [Date, Date] {
   const [from] = dayRange(date);

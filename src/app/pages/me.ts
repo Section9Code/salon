@@ -1,5 +1,5 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router } from '@angular/router';
@@ -7,6 +7,7 @@ import { sendEmailVerification } from 'firebase/auth';
 import { logout } from '../auth';
 import { Appointment, myAppointments, myStudentRecord } from '../db';
 import { auth } from '../firebase';
+import { UPCOMING, upcomingGroup } from '../util';
 
 @Component({
   selector: 'app-me',
@@ -40,9 +41,16 @@ import { auth } from '../firebase';
         @case ('ok') {
           <h1>Hi {{ name() }}</h1>
           <h2>Upcoming</h2>
-          <ng-container *ngTemplateOutlet="list; context: { $implicit: upcoming(), empty: 'No upcoming appointments.' }" />
-          <h2>Past</h2>
-          <ng-container *ngTemplateOutlet="list; context: { $implicit: past(), empty: 'No past appointments.' }" />
+          @for (g of groups(); track g.label) {
+            <h3>{{ g.label }}</h3>
+            <ng-container *ngTemplateOutlet="list; context: { $implicit: g.items }" />
+          } @empty {
+            <p class="hint">No upcoming appointments.</p>
+          }
+          <details class="past">
+            <summary>Past ({{ past().length }})</summary>
+            <ng-container *ngTemplateOutlet="list; context: { $implicit: past(), empty: 'No past appointments.' }" />
+          </details>
         }
       }
       <ng-template #list let-items let-empty="empty">
@@ -53,7 +61,10 @@ import { auth } from '../firebase';
               <tr [class.cancelled]="a.status === 'cancelled'">
                 <td>{{ a.start.toDate() | date: 'EEE d MMM' }}</td>
                 <td>{{ a.start.toDate() | date: 'HH:mm' }}–{{ a.end.toDate() | date: 'HH:mm' }}</td>
-                <td>{{ a.customerName.split(' ')[0] }}</td>
+                <td>
+                  {{ a.customerName.split(' ')[0] }}
+                  @if (a.customerNotes) { <br /><small class="notes">{{ a.customerNotes }}</small> }
+                </td>
                 <td>{{ a.description }}</td>
                 <td><span class="status" [attr.data-status]="a.status">{{ a.status }}</span></td>
               </tr>
@@ -72,6 +83,12 @@ export class Me {
   name = signal('');
   upcoming = signal<Appointment[]>([]);
   past = signal<Appointment[]>([]);
+  /** Upcoming, split into Today / This week / Next week / Later; empty groups are left out. */
+  groups = computed(() => {
+    const now = new Date();
+    return UPCOMING.map((label) => ({ label, items: this.upcoming().filter((a) => upcomingGroup(a.start.toDate(), now) === label) }))
+      .filter((g) => g.items.length);
+  });
   message = signal('');
   email = auth.currentUser?.email?.toLowerCase() ?? '';
 

@@ -23,6 +23,8 @@ export interface Appointment {
   studentId: string; studentName: string; studentEmail: string; classId: string;
   start: Timestamp; durationMins: number; end: Timestamp;
   description: string; status: Status;
+  /** Copy of the customer's notes, so the student (who cannot read customers) sees them. */
+  customerNotes?: string;
 }
 export type NewCustomer = Omit<Customer, 'id'>;
 export type BookingInput = Omit<Appointment, 'id' | 'status'>;
@@ -63,6 +65,17 @@ export async function updateStudent(id: string, data: Omit<Student, 'id'>) {
 }
 
 // Customers
+/** Updates a customer and the copies of their name/phone/notes on their appointments. */
+export async function updateCustomer(id: string, data: NewCustomer) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'customers', id), data);
+  // shortcut: one batch caps at 500 writes, chunk if a customer ever has more appointments.
+  for (const a of await list<Appointment>('appointments', where('customerId', '==', id))) {
+    batch.update(doc(db, 'appointments', a.id), { customerName: data.name, customerPhone: data.phone, customerNotes: data.notes });
+  }
+  await batch.commit();
+}
+
 export function searchCustomers(term: string) {
   term = term.trim();
   if (!term) return list<Customer>('customers', orderBy('createdAt', 'desc'), limit(20));

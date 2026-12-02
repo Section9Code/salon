@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, ElementRef, inject, input, resource, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
@@ -24,10 +24,11 @@ const text = (v = '', validators: ValidatorFn[] = []) => new FormControl(v, { no
 @Component({
   selector: 'app-book',
   imports: [
+    NgTemplateOutlet,
     DatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatDatepickerModule, MatFormFieldModule,
     MatInputModule, SlotGrid,
   ],
-  host: { '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
+  host: { '(window:beforeunload)': 'dirty() ? $event.preventDefault() : null' },
   template: `
     <h1>{{ id() ? 'Edit booking' : 'New booking' }}</h1>
     @if (loading()) {
@@ -77,11 +78,14 @@ const text = (v = '', validators: ValidatorFn[] = []) => new FormControl(v, { no
         </div>
       } @else {
         <section class="customer-card" aria-label="Customer">
+          <span class="avatar" aria-hidden="true">{{ customerName().charAt(0) }}</span>
           <div>
-            <strong>{{ customerName() }}</strong> <span class="muted">{{ customerPhone() }}</span>
-            @if (customer()?.notes) { <p class="notes">{{ customer()?.notes }}</p> }
+            <small>Booking for</small>
+            <strong>{{ customerName() }}</strong>
+            <span class="muted">{{ customerPhone() }}</span>
           </div>
-          @if (!id()) { <button mat-button type="button" (click)="back()">Change</button> }
+          @if (!id()) { <button mat-stroked-button type="button" (click)="back()">Change</button> }
+          @if (customer()?.notes) { <p class="notes"><strong>Notes</strong>{{ customer()?.notes }}</p> }
         </section>
 
         <div class="row">
@@ -96,7 +100,7 @@ const text = (v = '', validators: ValidatorFn[] = []) => new FormControl(v, { no
           <mat-form-field>
             <mat-label>Class</mat-label>
             <select matNativeControl formControlName="classId" (change)="form.patchValue({ studentId: '' })" required>
-              <option value="">{{ classes.hasValue() && !classesOnDate().length ? 'No classes set up for this day' : 'Choose a class' }}</option>
+              @if (!classesOnDate().length) { <option value="">{{ classes.hasValue() ? 'No classes set up for this day' : 'Choose a class' }}</option> }
               @for (c of classesOnDate(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
             </select>
             @if (classes.isLoading()) { <mat-hint>Loading classes…</mat-hint> }
@@ -145,6 +149,7 @@ const text = (v = '', validators: ValidatorFn[] = []) => new FormControl(v, { no
           </div>
 
           <div class="book-details">
+            <h2>Appointment</h2>
             <mat-form-field>
               <mat-label>Student</mat-label>
               <select matNativeControl formControlName="studentId" required>
@@ -160,7 +165,7 @@ const text = (v = '', validators: ValidatorFn[] = []) => new FormControl(v, { no
                 <mat-hint>{{ durationText() }}</mat-hint>
               </mat-form-field>
             </div>
-            <mat-button-toggle-group class="lengths" [value]="value().duration" (change)="form.patchValue({ duration: $event.value })" aria-label="Length">
+            <mat-button-toggle-group class="lengths" hideSingleSelectionIndicator [value]="value().duration" (change)="form.patchValue({ duration: $event.value })" aria-label="Length">
               @for (d of lengths; track d.mins) { <mat-button-toggle [value]="d.mins">{{ d.label }}</mat-button-toggle> }
             </mat-button-toggle-group>
             <mat-form-field>
@@ -182,20 +187,30 @@ const text = (v = '', validators: ValidatorFn[] = []) => new FormControl(v, { no
                 </div>
               </div>
             }
+            <ng-container [ngTemplateOutlet]="bar" />
           </div>
         </div>
+        } @else {
+          <ng-container [ngTemplateOutlet]="bar" />
         }
 
+        <ng-template #bar>
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-
-        <div class="row book-bar">
-          @if (slot(); as s) { <span class="book-summary">{{ studentName() }}, {{ hhmm(s.startMin) }}–{{ hhmm(s.endMin) }}</span> }
-          @if (!clashes().length) {
+        <div class="book-bar">
+          @if (slot(); as s) {
+            <p class="book-summary"><strong>{{ studentName() }}</strong><span>{{ hhmm(s.startMin) }}–{{ hhmm(s.endMin) }}</span></p>
+          } @else if (value().classId) {
+            <p class="book-summary empty">Pick a student and a start time</p>
+          }
+          @if (value().classId && !clashes().length) {
             <button mat-flat-button [disabled]="busy()">{{ busy() ? 'Saving…' : id() ? 'Save changes' : 'Book appointment' }}</button>
           }
-          @if (!id()) { <button mat-button type="button" (click)="back()">Back</button> }
-          <a mat-button routerLink="/admin" [queryParams]="{ date: value().date }">Cancel</a>
+          <div class="book-secondary">
+            @if (!id()) { <button mat-button type="button" (click)="back()">Back</button> }
+            <a mat-button routerLink="/admin" [queryParams]="{ date: value().date }">Cancel</a>
+          </div>
         </div>
+        </ng-template>
       }
     </form>
     }
@@ -333,10 +348,10 @@ export class Book {
       this.slot();
       untracked(() => this.clashes.set([]));
     });
-    // Only one class runs that day: choose it.
+    // Default to the first class that day; the grid always has a class to show.
     effect(() => {
       const cs = this.classesOnDate();
-      if (cs.length === 1 && !untracked(this.classId)) untracked(() => this.form.patchValue({ classId: cs[0].id }));
+      if (cs.length && !untracked(this.classId)) untracked(() => this.form.patchValue({ classId: cs[0].id }));
     });
   }
 
@@ -563,6 +578,7 @@ export class Book {
         customerId: customer?.id ?? '',
         customerName: customer?.name ?? newCustomer!.name,
         customerPhone: customer?.phone ?? newCustomer!.phone,
+        customerNotes: customer?.notes ?? newCustomer!.notes,
         studentId: student.id,
         studentName: student.name,
         studentEmail: student.email,

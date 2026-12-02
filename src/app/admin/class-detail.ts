@@ -10,7 +10,7 @@ import { focusFirstInvalid } from '../util';
 @Component({
   selector: 'app-class-detail',
   imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
-  host: { '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
+  host: { '(window:beforeunload)': 'dirty() ? $event.preventDefault() : null' },
   template: `
     <p><a routerLink="/admin/classes"><span aria-hidden="true">←</span> Classes</a></p>
     @if (cls.error()) {

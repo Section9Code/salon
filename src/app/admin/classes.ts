@@ -16,7 +16,7 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
 @Component({
   selector: 'app-classes',
   imports: [DatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatDatepickerModule, MatFormFieldModule, MatInputModule],
-  host: { '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
+  host: { '(window:beforeunload)': 'dirty() ? $event.preventDefault() : null' },
   template: `
     <h1>Classes</h1>
     @if (classes.error()) {

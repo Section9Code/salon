@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
-import { Customer, customerHistory, deleteCustomer, get, save } from '../db';
+import { Customer, customerHistory, deleteCustomer, get, save, updateCustomer } from '../db';
 import { focusFirstInvalid, isValidEmail, isValidPhone, normalisePhone } from '../util';
 
 const ukPhone = (c: AbstractControl) => (!c.value || isValidPhone(normalisePhone(c.value)) ? null : { phone: true });
@@ -14,7 +14,7 @@ const email = (c: AbstractControl) => (!c.value.trim() || isValidEmail(c.value.t
 @Component({
   selector: 'app-customer-detail',
   imports: [DatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
-  host: { '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
+  host: { '(window:beforeunload)': 'dirty() ? $event.preventDefault() : null' },
   template: `
     <p><a routerLink="/admin/customers"><span aria-hidden="true">←</span> Customers</a></p>
     @if (loadError()) {
@@ -144,10 +144,12 @@ export class CustomerDetail {
     this.busy.set(true);
     let id: string;
     try {
-      id = await save('customers', this.isNew() ? null : this.id(), {
+      const data = {
         name, nameLower: name.toLowerCase(), phone: normalisePhone(v.phone),
         email: v.email.trim().toLowerCase(), notes: v.notes.trim(),
-      });
+      };
+      if (this.isNew()) id = await save('customers', null, data);
+      else await updateCustomer((id = this.id()), data);
     } catch {
       return this.error.set("Couldn't save. Check your connection and try again. Your changes are still here.");
     } finally {
