@@ -7,7 +7,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
 const [email, action] = process.argv.slice(2);
-if (!email) {
+if (!email || (action && action !== 'remove')) {
   console.error('Usage: npm run set-admin -- <email> [remove]');
   process.exit(1);
 }

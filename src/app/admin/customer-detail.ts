@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
-import { Customer, customerHistory, deleteCustomer, get, save, updateCustomer } from '../db';
+import { Customer, customerHistory, deleteCustomer, get, save, searchCustomers, updateCustomer } from '../db';
 import { focusFirstInvalid, isValidEmail, isValidPhone, normalisePhone } from '../util';
 
 const ukPhone = (c: AbstractControl) => (!c.value || isValidPhone(normalisePhone(c.value)) ? null : { phone: true });
@@ -148,6 +148,9 @@ export class CustomerDetail {
         name, nameLower: name.toLowerCase(), phone: normalisePhone(v.phone),
         email: v.email.trim().toLowerCase(), notes: v.notes.trim(),
       };
+      // Never a second customer with the same number (the booking page applies the same rule).
+      const same = (await searchCustomers(data.phone)).find((c) => c.phone === data.phone && c.id !== this.id());
+      if (same) return this.error.set(`${same.name} already has this number.`);
       if (this.isNew()) id = await save('customers', null, data);
       else await updateCustomer((id = this.id()), data);
     } catch {

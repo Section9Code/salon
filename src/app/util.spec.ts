@@ -1,4 +1,4 @@
-import { datesIn, dayRange, isValidPhone, normalisePhone, overlaps, runsOn, shiftDate, toDateStr, upcomingGroup, viewRange } from './util';
+import { clashesWith, datesIn, dayRange, isValidPhone, normalisePhone, overlaps, runsOn, shiftDate, toDateStr, upcomingGroup, viewRange } from './util';
 
 describe('viewRange / shiftDate', () => {
   const r = (d: string, v: 'day' | 'week' | 'month') => viewRange(d, v).map(toDateStr).join(' to ');
@@ -84,5 +84,17 @@ describe('upcomingGroup', () => {
     expect(g(7)).toBe('Next week');
     expect(g(13)).toBe('Next week');
     expect(g(14)).toBe('Later');
+  });
+});
+
+describe('clashesWith', () => {
+  const at = (h: number) => ({ toDate: () => new Date(2026, 11, 2, h) });
+  const b = (id: string, from: number, to: number, status = 'booked') => ({ id, status, start: at(from), end: at(to) });
+  const ids = (list: { id: string }[]) => list.map((x) => x.id).join();
+  it('keeps overlapping bookings, skips cancelled ones and the booking being edited', () => {
+    const day = [b('a', 9, 10), b('b', 10, 11), b('c', 10, 12, 'cancelled'), b('d', 11, 12), b('e', 10, 11, 'completed')];
+    const [start, end] = [new Date(2026, 11, 2, 10), new Date(2026, 11, 2, 11)];
+    expect(ids(clashesWith(day, start, end))).toBe('b,e');
+    expect(ids(clashesWith(day, start, end, 'b'))).toBe('e');
   });
 });

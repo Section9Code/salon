@@ -15,7 +15,7 @@ import {
   Appointment, Customer, dayAppointments, get, listClasses, listStudents, NewCustomer, saveBooking,
   searchCustomers, studentDay,
 } from '../db';
-import { dayRange, focusFirstInvalid, isValidEmail, isValidPhone, normalisePhone, overlaps, runsOn, shiftDate, toDateStr, toTimeStr } from '../util';
+import { dayRange, focusFirstInvalid, isValidEmail, isValidPhone, normalisePhone, clashesWith, runsOn, shiftDate, toDateStr, toTimeStr } from '../util';
 import { Slot, SlotGrid, toHHMM } from './slot-grid';
 
 const SAVE_WAIT_MS = 10_000;
@@ -318,7 +318,7 @@ export class Book {
     const s = this.slot();
     if (!s) return [];
     const [start, end] = [this.at(s.startMin), this.at(s.endMin)];
-    return this.gridBookings().filter((b) => b.studentId === s.studentId && overlaps(start, end, b.start.toDate(), b.end.toDate()));
+    return clashesWith(this.gridBookings().filter((b) => b.studentId === s.studentId), start, end, this.id());
   });
   studentName = computed(() => this.gridStudents().find((s) => s.id === this.value().studentId)?.name ?? 'This student');
   durationText = computed(() => {
@@ -567,9 +567,7 @@ export class Book {
     try {
       if (!force) {
         // ponytail: client-side check, not transactional; see SPEC §6.
-        const clashes = (await studentDay(student.id, v.date)).filter(
-          (a) => a.id !== this.id() && a.status !== 'cancelled' && overlaps(start, end, a.start.toDate(), a.end.toDate()),
-        );
+        const clashes = clashesWith(await studentDay(student.id, v.date), start, end, this.id());
         if (this.slot() !== checked) return; // slot changed while checking; the user saves again
         this.clashes.set(clashes);
         if (clashes.length) return;

@@ -14,6 +14,11 @@ export const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test
 export const overlaps = (aStart: Date, aEnd: Date, bStart: Date, bEnd: Date) =>
   aStart.getTime() < bEnd.getTime() && bStart.getTime() < aEnd.getTime();
 
+interface Booked { id: string; status: string; start: { toDate(): Date }; end: { toDate(): Date } }
+/** The bookings that clash with [start, end): overlapping, not cancelled, and not the booking being edited. */
+export const clashesWith = <T extends Booked>(bookings: T[], start: Date, end: Date, selfId?: string) =>
+  bookings.filter((b) => b.id !== selfId && b.status !== 'cancelled' && overlaps(start, end, b.start.toDate(), b.end.toDate()));
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Local date as YYYY-MM-DD, the format of <input type="date">. */
