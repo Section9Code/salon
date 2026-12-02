@@ -124,8 +124,12 @@ export class Me {
 
   async checkVerified() {
     const user = auth.currentUser!;
-    await user.reload();
-    await user.getIdToken(true); // the rules read email_verified from the token
+    try {
+      await user.reload();
+      await user.getIdToken(true); // the rules read email_verified from the token
+    } catch {
+      return this.message.set("Couldn't check. Check your connection, then try again.");
+    }
     if (!user.emailVerified) return this.message.set('Not verified yet. Click the link in the email first.');
     this.load();
   }

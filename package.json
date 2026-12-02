@@ -10,7 +10,7 @@
     "test:rules": "firebase emulators:exec --only firestore --project demo-salon \"vitest run tests\"",
     "set-admin": "node scripts/set-admin.mjs",
     "deploy:rules": "firebase deploy -P dev --only firestore",
-    "deploy:dev": "ng build --configuration development && firebase deploy -P dev --only firestore,hosting"
+    "deploy:dev": "ng build --configuration development --optimization --source-map=false --output-hashing=all && firebase deploy -P dev --only firestore,hosting"
   },
   "private": true,
   "packageManager": "npm@11.12.1",

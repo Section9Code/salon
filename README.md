@@ -100,7 +100,7 @@ For production, put a second project's config in `src/environments/environment.t
 
 ## Notes and limits
 
-- All times are shown in UK time (`Europe/London`). Phone numbers must be UK format.
+- Times use the time zone of the device showing them, so every device should be set to UK time. Phone numbers must be UK format.
 - The booking grid covers 08:00 to 18:00.
 - The clash check runs in the browser before saving, not in a transaction. Two people booking the same student at the same moment could both succeed. See SPEC.md §6.
 - The app sends no texts or emails to customers, and it has no online booking, payments or reports. SPEC.md lists these as later work.

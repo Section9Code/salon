@@ -109,6 +109,8 @@ export class ClassDetail {
     const v = this.form.getRawValue();
     const data = { name: v.name.trim(), email: v.email.trim().toLowerCase() };
     const s = this.editing();
+    const same = (this.students.hasValue() ? this.students.value() : []).find((x) => x.email === data.email && x.id !== s?.id);
+    if (same) return this.error.set(`${same.name} is already in this class with that email.`);
     this.busy.set(true);
     try {
       if (s) await updateStudent(s.id, { ...data, classId: s.classId, active: s.active });
